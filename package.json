@@ -1,6 +1,6 @@
 {
   "name": "com.mzyqzmd.editor",
-  "version": "1.0.1",
+  "version": "1.0.0",
   "displayName": "ToolBoxHub",
   "description": "A zero-dependency Unity Editor toolbox with project notes, folder coloring, code preview, scene switching, transform tools, PlayerPrefs editing and WAV trimming.\n零第三方依赖的 Unity Editor 工具箱，包含项目笔记、文件夹染色、代码预览、场景切换、Transform 增强、PlayerPrefs 编辑与 WAV 音频裁剪。",
   "unity": "2021.3",

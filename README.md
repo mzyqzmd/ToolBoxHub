@@ -7,7 +7,7 @@
 在 Package Manager 中选择 `Install package from git URL`，输入：
 
 ```text
-https://github.com/mzyqzmd/ToolBoxHub.git#v1.0.1
+https://github.com/mzyqzmd/ToolBoxHub.git#v1.0.0
 ```
 
 也可写入 `Packages/manifest.json`：
