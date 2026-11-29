@@ -16,7 +16,7 @@ https://github.com/mzyqzmd/ToolBoxHub.git#main
 "com.mzyqzmd.editor": "https://github.com/mzyqzmd/ToolBoxHub.git#main"
 ```
 
-`main` 分支始终保持可安装状态，开发中的改动放在 `Development` 分支。需要钉住某个已发布版本时，把 `#main` 换成对应标签，例如 `#v1.0.0`。
+`main` 分支始终保持可安装状态，开发中的改动放在 `Development` 分支。需要钉住某个已发布版本时，把 `#main` 换成对应标签，例如 `#v1.0.1`。
 
 ### 更新到最新 main
 
@@ -86,15 +86,17 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 **入口**：
 
 - `ToolBoxHub` → `工具箱面板` → `文件夹染色` → `打开染色面板`。
-- Project 窗口右键文件夹 → `Assets/FolderColor/染色`。
-- Project 窗口右键文件夹 → `Assets/FolderColor/清除染色`。
+- Project 窗口右键文件夹 → `Assets/FolderColor/递归染色`。
+- Project 窗口右键文件夹 → `Assets/FolderColor/仅染色选中文件夹`。
+- Project 窗口右键文件夹 → `Assets/FolderColor/递归清除染色`。
+- Project 窗口右键文件夹 → `Assets/FolderColor/仅清除选中文件夹`。
 
 ### 使用
 
 1. 在 Project 窗口选中目标文件夹。
-2. 右键选择 `Assets/FolderColor/染色`，打开固定大小的 `文件夹染色` 弹窗。
-3. 点击 24 个预设色块之一，立即给选中文件夹及所有子文件夹递归染色。
-4. 选择 `Assets/FolderColor/清除染色` 可清除选中文件夹及其子文件夹的染色。
+2. 右键选择 `Assets/FolderColor/递归染色` 或 `Assets/FolderColor/仅染色选中文件夹`，打开固定大小的 `文件夹染色` 弹窗，窗口内显示当前模式。
+3. 点击 24 个预设色块之一，按当前模式给选中文件夹（及子文件夹）染色。
+4. 选择 `Assets/FolderColor/递归清除染色` 可清除选中文件夹及其子文件夹的染色；`仅清除选中文件夹` 只清除选中项自身。
 
 ### 配置与限制
 
@@ -299,7 +301,8 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 - 数据文件：`Assets/Editor/ToolBoxHub/SceneLoader/SO_SceneLoaderConfig.asset`。
 - Play 模式或即将进入 Play 时，下拉按钮隐藏且切换逻辑拒绝执行。
 - 场景引用丢失或路径为空时，条目显示为 `[Missing]` 且不可点击。
-- 工具每 30 次编辑器更新检查一次 Build Settings；只把尚不存在的场景追加到列表末尾，不删除、不排序、不覆盖已有显示名。
+- 配置首次创建或旧配置升级时一次性补齐 Build Settings 中全部场景，迁移只执行一次，后续手动删除的条目不会在域重载后恢复。
+- Build Settings 场景列表变化时立即同步；只把尚不存在的场景追加到列表末尾，不删除、不排序、不覆盖已有显示名。
 - 工具栏按钮通过反射挂载到 Unity 内部 Toolbar；升级 Unity 后若按钮消失，需要检查适配。
 
 ### 演示图片
