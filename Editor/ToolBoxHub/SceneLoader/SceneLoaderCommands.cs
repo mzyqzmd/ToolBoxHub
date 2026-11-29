@@ -26,7 +26,9 @@ namespace ToolBoxHub.SceneLoader
         #region 同步构建场景
         public static bool SyncBuildScenes()
         {
-            if (!SO_SceneLoaderConfig.Instance.AddMissingBuildScenes()) return false;
+            var config = SO_SceneLoaderConfig.Instance;
+            if (!config.AddMissingBuildScenes()) return false;
+            config.Save();
             SceneLoaderToolbar.RefreshLabel();
             return true;
         }
