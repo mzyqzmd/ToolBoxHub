@@ -194,7 +194,7 @@ namespace ToolBoxHub
 
         private List<ToolBoxHubTool> BuildTools() => new()
         {
-            new ToolBoxHubTool("项目笔记", EToolCategory.ProjectNotes,
+            new ToolBoxHubTool("项目笔记", EToolCategory.General,
                 "在当前项目内记录待办、提醒与开发笔记，支持标签筛选、置顶和自动保存。", () => _projectNotes.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("文件夹染色", EToolCategory.ProjectAssets,
                 "在 Project 窗口右键文件夹 → Assets/FolderColor/染色，再点击色块递归染色。请先选中文件夹，再点下方按钮。", DrawFolderColor),
@@ -248,7 +248,6 @@ namespace ToolBoxHub
         private static string GetCategoryName(EToolCategory category_) => category_ switch
         {
             EToolCategory.General => "通用",
-            EToolCategory.ProjectNotes => "项目笔记",
             EToolCategory.ProjectAssets => "Project 资产管理",
             EToolCategory.EditorViews => "编辑器视图增强",
             EToolCategory.SceneWorkflow => "场景工作流",

@@ -10,6 +10,7 @@ namespace ToolBoxHub.AudioTrimmer
     {
         private const float _waveformHeight = 120f;
         private const float _waveformLeftPadding = 8f;
+        private const float _waveformRightPadding = 12f;
         private const int _noHandle = 0;
         private const int _startHandle = 1;
         private const int _endHandle = 2;
@@ -26,6 +27,7 @@ namespace ToolBoxHub.AudioTrimmer
         private string _status = string.Empty;
         private bool _statusIsError;
         private int _activeHandle = _noHandle;
+        private float _dragOffsetX;
         private System.Action _repaintHost;
 
         #region 生命周期
@@ -78,12 +80,13 @@ namespace ToolBoxHub.AudioTrimmer
 
         private void DrawWaveform()
         {
-            EditorGUILayout.BeginHorizontal();
-            GUILayout.Space(_waveformLeftPadding);
             Rect rect = GUILayoutUtility.GetRect(0f, _waveformHeight, GUILayout.ExpandWidth(true), GUILayout.MinWidth(0));
-            EditorGUILayout.EndHorizontal();
+            float leftPadding = Mathf.Min(_waveformLeftPadding, Mathf.Max(0f, rect.width - 1f));
+            float rightPadding = Mathf.Min(_waveformRightPadding, Mathf.Max(0f, rect.width - leftPadding - 1f));
+            rect = new Rect(rect.xMin + leftPadding, rect.yMin, Mathf.Max(1f, rect.width - leftPadding - rightPadding), rect.height);
             int playhead = _previewController.IsPlaying ? _previewController.PositionSample : _startSample;
             AudioTrimmerWaveformDrawer.Draw(rect, _data, _startSample, _endSample, playhead, _previewController.IsPlaying);
+            AudioTrimmerWaveformDrawer.AddHandleCursorRects(rect, _data, _startSample, _endSample);
             HandleWaveformDrag(rect);
         }
 
@@ -138,6 +141,8 @@ namespace ToolBoxHub.AudioTrimmer
         #region 操作
         private void LoadClip(AudioClip clip_)
         {
+            _activeHandle = _noHandle;
+            _dragOffsetX = 0f;
             StopPreview();
             _sourceClip = clip_;
             if (clip_ == null)
@@ -185,16 +190,19 @@ namespace ToolBoxHub.AudioTrimmer
                     if (currentEvent.button != 0) return;
                     _activeHandle = AudioTrimmerWaveformDrawer.HitTest(rect_, _data, _startSample, _endSample, currentEvent.mousePosition);
                     if (_activeHandle == _noHandle) return;
+                    int sample = _activeHandle == _startHandle ? _startSample : _endSample;
+                    _dragOffsetX = currentEvent.mousePosition.x - AudioTrimmerWaveformDrawer.GetX(rect_, _data, sample);
                     StopPreview();
                     currentEvent.Use();
                     break;
                 case EventType.MouseDrag:
                     if (_activeHandle == _noHandle) return;
-                    ApplySample(_activeHandle, AudioTrimmerWaveformDrawer.SampleFromX(rect_, _data, currentEvent.mousePosition.x));
+                    ApplySample(_activeHandle, AudioTrimmerWaveformDrawer.SampleFromX(rect_, _data, currentEvent.mousePosition.x - _dragOffsetX));
                     currentEvent.Use();
                     break;
                 case EventType.MouseUp:
                     _activeHandle = _noHandle;
+                    _dragOffsetX = 0f;
                     break;
             }
         }

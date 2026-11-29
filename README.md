@@ -7,14 +7,22 @@
 在 Package Manager 中选择 `Install package from git URL`，输入：
 
 ```text
-https://github.com/mzyqzmd/ToolBoxHub.git#v1.0.0
+https://github.com/mzyqzmd/ToolBoxHub.git#main
 ```
 
 也可写入 `Packages/manifest.json`：
 
 ```json
-"com.mzyqzmd.editor": "https://github.com/mzyqzmd/ToolBoxHub.git#v1.0.0"
+"com.mzyqzmd.editor": "https://github.com/mzyqzmd/ToolBoxHub.git#main"
 ```
+
+`main` 分支始终保持可安装状态，开发中的改动放在 `Development` 分支。需要钉住某个已发布版本时，把 `#main` 换成对应标签，例如 `#v1.0.0`。
+
+### 更新到最新 main
+
+Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `main` 前进后不会静默升级。在 Package Manager 中选中本包并点击 `Update`，即可拉取 `main` 的最新提交；若未显示该按钮，可先点击 Package Manager 左下角的刷新按钮。
+
+部分旧版本 Unity 对 git 包不提供 `Update` 按钮，此时可在 Package Manager 中移除本包后重新用上面的 URL 添加，或删除 `packages-lock.json` 中 `com.mzyqzmd.editor` 的条目后让 Unity 重新解析。
 
 ## 环境与入口
 
