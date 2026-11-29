@@ -11,6 +11,7 @@ namespace ToolBoxHub.SceneLoader
     public class SO_SceneLoaderConfig : ScriptableObject
     {
         [SerializeField] private List<SceneEntry> _entries = new List<SceneEntry>();
+        [SerializeField] private bool _buildScenesSeeded;
 
         private static SO_SceneLoaderConfig _instance;
 
@@ -40,7 +41,6 @@ namespace ToolBoxHub.SceneLoader
             bool added = false;
             foreach (var scene in EditorBuildSettings.scenes)
                 if (scene != null && AddSceneIfMissing(scene.path)) added = true;
-            if (added) Save();
             return added;
         }
 
@@ -91,8 +91,10 @@ namespace ToolBoxHub.SceneLoader
 
         private void SeedDefaultEntry()
         {
-            foreach (var scene in EditorBuildSettings.scenes)
-                if (scene != null && AddSceneIfMissing(scene.path)) break;
+            if (_buildScenesSeeded) return;
+            _buildScenesSeeded = true;
+            AddMissingBuildScenes();
+            Save();
         }
     }
 }

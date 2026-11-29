@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ToolBoxHub.FolderColor
 {
     /// <summary>
-    /// 右键染色面板：弹出的临时窗口，常见颜色网格，点击即递归上色。
+    /// 右键染色面板：弹出的临时窗口，常见颜色网格，点击即按当前模式上色。
     /// 复用 FolderColorCommands 的上色入口；数据持久化走 SO_FolderColorData。
     /// </summary>
     public class FolderColorWizard : EditorWindow
@@ -22,23 +22,13 @@ namespace ToolBoxHub.FolderColor
             new Color(0.6f, 0.3f, 0f), new Color(1f, 0.75f, 0.8f), Color.white, new Color(0.75f, 0.75f, 0.75f), Color.gray, Color.black,
         };
 
-        #region 右键菜单入口：弹出浮动面板（自定义颜色）
-        public static void Open()
-        {
-            var w = CreateInstance<FolderColorWizard>();
-            w.titleContent = new GUIContent("文件夹染色");
-            w.minSize = w.maxSize = new Vector2(210f, 180f);
-            w.ShowUtility(); // 浮动工具窗口，符合"临时面板"语义
-        }
-        #endregion
-
-        [MenuItem("Assets/FolderColor/染色")]
-        private static void OpenWizard() => Open();
+        private bool _recursive;
 
         // 面板 UI：纯色块网格，点击即染色并关闭
         private void OnGUI()
         {
             EditorGUILayout.LabelField("选择颜色", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(_recursive ? "当前模式：递归染色" : "当前模式：仅染色选中文件夹");
             using (new EditorGUI.DisabledScope(Selection.assetGUIDs.Length == 0))
             {
                 for (int i = 0; i < _presets.Length; i++)
@@ -54,7 +44,7 @@ namespace ToolBoxHub.FolderColor
                     EditorGUI.DrawRect(rect, _presets[i]);
                     if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
                     {
-                        FolderColorCommands.ApplyTint(_presets[i]);
+                        FolderColorCommands.ApplyTint(_presets[i], _recursive);
                         Close();
                     }
                     GUILayout.Space(_gap); // 列间距
@@ -62,5 +52,22 @@ namespace ToolBoxHub.FolderColor
                 }
             }
         }
+
+        #region 右键菜单入口：弹出浮动面板（自定义颜色）
+        public static void Open(bool recursive_ = true)
+        {
+            var w = CreateInstance<FolderColorWizard>();
+            w._recursive = recursive_;
+            w.titleContent = new GUIContent("文件夹染色");
+            w.minSize = w.maxSize = new Vector2(210f, 206f);
+            w.ShowUtility(); // 浮动工具窗口，符合"临时面板"语义
+        }
+        #endregion
+
+        [MenuItem("Assets/FolderColor/仅染色选中文件夹")]
+        private static void OpenSelectedWizard() => Open(false);
+
+        [MenuItem("Assets/FolderColor/递归染色")]
+        private static void OpenRecursiveWizard() => Open(true);
     }
 }

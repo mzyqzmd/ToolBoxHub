@@ -1,4 +1,3 @@
-using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
@@ -12,19 +11,15 @@ namespace ToolBoxHub.SceneLoader
     public static class SceneLoaderHook
     {
         private const int _maxRegisterAttempts = 300;
-        private const int _buildSceneCheckInterval = 30;
 
         private static int _registerAttempts;
-        private static int _checkCounter;
-        private static string _buildSceneSignature;
 
         static SceneLoaderHook()
         {
-            _buildSceneSignature = GetBuildSceneSignature();
             EditorApplication.update -= TryRegisterToolbar;
             EditorApplication.update += TryRegisterToolbar;
-            EditorApplication.update -= CheckBuildScenes;
-            EditorApplication.update += CheckBuildScenes;
+            EditorBuildSettings.sceneListChanged -= OnSceneListChanged;
+            EditorBuildSettings.sceneListChanged += OnSceneListChanged;
             AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
             AssemblyReloadEvents.beforeAssemblyReload += OnBeforeAssemblyReload;
             EditorSceneManager.sceneOpened -= OnSceneOpened;
@@ -43,20 +38,12 @@ namespace ToolBoxHub.SceneLoader
             if (++_registerAttempts >= _maxRegisterAttempts) StopRetrying();
         }
 
-        private static void CheckBuildScenes()
-        {
-            if (++_checkCounter < _buildSceneCheckInterval) return;
-            _checkCounter = 0;
-            string signature = GetBuildSceneSignature();
-            if (signature == _buildSceneSignature) return;
-            _buildSceneSignature = signature;
-            SceneLoaderCommands.SyncBuildScenes();
-        }
+        private static void OnSceneListChanged() => SceneLoaderCommands.SyncBuildScenes();
 
         private static void OnBeforeAssemblyReload()
         {
             StopRetrying();
-            EditorApplication.update -= CheckBuildScenes;
+            EditorBuildSettings.sceneListChanged -= OnSceneListChanged;
             AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
             EditorSceneManager.sceneOpened -= OnSceneOpened;
             EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
@@ -67,14 +54,6 @@ namespace ToolBoxHub.SceneLoader
         {
             EditorApplication.update -= TryRegisterToolbar;
             _registerAttempts = 0;
-        }
-
-        private static string GetBuildSceneSignature()
-        {
-            var builder = new StringBuilder();
-            foreach (var scene in EditorBuildSettings.scenes)
-                if (scene != null) builder.Append(scene.path).Append(scene.enabled ? "1" : "0").Append(';');
-            return builder.ToString();
         }
 
         private static void OnSceneOpened(Scene scene_, OpenSceneMode mode_) => SceneLoaderToolbar.RefreshLabel();

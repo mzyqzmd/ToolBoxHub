@@ -197,7 +197,7 @@ namespace ToolBoxHub
             new ToolBoxHubTool("项目笔记", EToolCategory.General,
                 "在当前项目内记录待办、提醒与开发笔记，支持标签筛选、置顶和自动保存。", () => _projectNotes.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("文件夹染色", EToolCategory.ProjectAssets,
-                "在 Project 窗口右键文件夹 → Assets/FolderColor/染色，再点击色块递归染色。请先选中文件夹，再点下方按钮。", DrawFolderColor),
+                "右键文件夹 → Assets/FolderColor/递归染色（含子文件夹）或仅染色选中文件夹，再点色块；也可选中文件夹后点下方按钮递归染色。", DrawFolderColor),
             new ToolBoxHubTool("资源重命名", EToolCategory.ProjectAssets,
                 "对 Project 中选中的资产按前缀、后缀、查找替换、序号与大小写规则批量重命名。", () => _assetRenamer.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("依赖分析", EToolCategory.ProjectAssets,
