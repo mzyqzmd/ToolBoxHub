@@ -3,10 +3,11 @@ using UnityEngine;
 
 namespace ToolBoxHub.AudioTrimmer
 {
-    /// <summary>波形绘制与手柄命中测试工具：仅负责绘制和坐标换算。</summary>
+    /// <summary>波形绘制、手柄命中与坐标换算工具。</summary>
     public static class AudioTrimmerWaveformDrawer
     {
-        private const float _handleTolerance = 8f;
+        private const float _handleTolerance = 12f;
+        private const float _verticalTolerance = 4f;
         private const float _handleWidth = 6f;
 
         #region 绘制
@@ -31,10 +32,23 @@ namespace ToolBoxHub.AudioTrimmer
         #region 命中与换算
         public static int HitTest(Rect rect_, AudioTrimmerClipData data_, int startSample_, int endSample_, Vector2 mousePosition_)
         {
-            if (data_ == null || !rect_.Contains(mousePosition_)) return 0;
-            if (Mathf.Abs(mousePosition_.x - GetX(rect_, data_, startSample_)) <= _handleTolerance) return 1;
-            if (Mathf.Abs(mousePosition_.x - GetX(rect_, data_, endSample_)) <= _handleTolerance) return 2;
+            if (data_ == null) return 0;
+            float startX = GetX(rect_, data_, startSample_);
+            float endX = GetX(rect_, data_, endSample_);
+            bool hitStart = GetHandleHitRect(rect_, startX).Contains(mousePosition_);
+            bool hitEnd = GetHandleHitRect(rect_, endX).Contains(mousePosition_);
+            if (hitStart && hitEnd)
+                return Mathf.Abs(mousePosition_.x - startX) <= Mathf.Abs(mousePosition_.x - endX) ? 1 : 2;
+            if (hitStart) return 1;
+            if (hitEnd) return 2;
             return 0;
+        }
+
+        public static void AddHandleCursorRects(Rect rect_, AudioTrimmerClipData data_, int startSample_, int endSample_)
+        {
+            if (data_ == null) return;
+            EditorGUIUtility.AddCursorRect(GetHandleHitRect(rect_, GetX(rect_, data_, startSample_)), MouseCursor.ResizeHorizontal);
+            EditorGUIUtility.AddCursorRect(GetHandleHitRect(rect_, GetX(rect_, data_, endSample_)), MouseCursor.ResizeHorizontal);
         }
 
         public static int SampleFromX(Rect rect_, AudioTrimmerClipData data_, float x_)
@@ -43,7 +57,16 @@ namespace ToolBoxHub.AudioTrimmer
             float normalized = Mathf.InverseLerp(rect_.xMin, rect_.xMax, x_);
             return Mathf.Clamp(Mathf.RoundToInt(normalized * data_.SampleFrames), 0, data_.SampleFrames);
         }
+
+        internal static float GetX(Rect rect_, AudioTrimmerClipData data_, int sample_)
+        {
+            if (data_ == null || data_.SampleFrames <= 0) return rect_.xMin;
+            return rect_.xMin + Mathf.Clamp01(sample_ / (float)data_.SampleFrames) * rect_.width;
+        }
         #endregion
+
+        private static Rect GetHandleHitRect(Rect rect_, float x_) =>
+            new(x_ - _handleTolerance, rect_.yMin - _verticalTolerance, _handleTolerance * 2f, rect_.height + _verticalTolerance * 2f);
 
         private static void DrawPeaks(Rect rect_, AudioTrimmerClipData data_)
         {
@@ -64,8 +87,5 @@ namespace ToolBoxHub.AudioTrimmer
         {
             EditorGUI.DrawRect(new Rect(x_ - _handleWidth * 0.5f, rect_.yMin, _handleWidth, rect_.height), new Color(1f, 0.82f, 0.25f, 1f));
         }
-
-        private static float GetX(Rect rect_, AudioTrimmerClipData data_, int sample_) =>
-            rect_.xMin + Mathf.Clamp01(sample_ / (float)data_.SampleFrames) * rect_.width;
     }
 }

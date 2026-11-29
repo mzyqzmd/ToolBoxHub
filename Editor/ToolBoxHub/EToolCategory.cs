@@ -4,7 +4,6 @@ namespace ToolBoxHub
     public enum EToolCategory
     {
         General,
-        ProjectNotes,
         ProjectAssets,
         EditorViews,
         SceneWorkflow,
