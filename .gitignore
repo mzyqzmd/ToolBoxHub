@@ -1,0 +1,30 @@
+# Unity generated
+Library/
+Temp/
+Logs/
+obj/
+UserSettings/
+ProjectSettings/
+Build/
+Builds/
+MemoryCaptures/
+Recordings/
+*.csproj
+*.sln
+*.unitypackage
+*.tgz
+*.zip
+
+# IDE
+.vs/
+.idea/
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
