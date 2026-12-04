@@ -2,6 +2,8 @@
 
 本文件记录 ToolBoxHub 各发布版本的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+条目只描述使用者能感知的功能与问题，不记录内部实现方式。
+
 每次发布新标签前，必须先在此文件中补齐对应版本的条目，再执行 `git tag`。标签的注解内容与此处条目保持一致。
 
 ## [Unreleased]
@@ -10,60 +12,58 @@
 
 ### 新增
 
-- ComponentNav：组件导航条，胶囊按钮横向排列，点击跳转至对应组件，支持搜索过滤与整体收起/展开。
-- Shortcuts：快捷键速查，按上下文分类的树形列表，支持搜索模式切换、收藏与官方快捷键 ID 的中文名映射。
-- TransformEnhancer：独立配置对象与编辑窗口（`SO_TransformEnhancerConfig`）。
-- FolderColor：独立的染色配置窗口（`FolderColorWindow`）。
+- 组件导航：Inspector 顶部显示一排组件按钮，点一下直接跳到对应组件，组件多时不必反复滚动；支持搜索过滤，也可以把整条收起。
+- 快捷键速查：按使用场景分类的快捷键列表，支持搜索与收藏，想不起某个操作的快捷键时可以直接查。
+- Transform 增强：新增启用开关，可以关掉该工具，让 Transform 面板恢复原样。
 
-### 变更
+### 文档
 
-- `SceneLoaderPanel` 重命名为 `SceneLoaderWindow`。
-- `package.json` 描述更新，收录全部 13 个工具。
-- README 补充 ComponentNav 与 Shortcuts 的截图与说明。
+- README 补充组件导航与快捷键速查的用法说明与截图。
 
 ## [1.0.1] - 2026-11-29
 
 ### 修复
 
-- AudioTrimmer：拖拽裁剪手柄时记录抓取偏移，消除按下瞬间手柄跳到鼠标位置的跳变。
-- AudioTrimmer：手柄命中容差由 8px 增至 12px 并增加竖直方向容差，波形上下边缘亦可命中。
-- AudioTrimmer：手柄区域显示水平调整光标；波形右侧增加内边距，末端手柄不再贴边。
-- SceneLoader：改用 `EditorBuildSettings.sceneListChanged` 事件替代每 30 帧轮询的场景签名比较。
-- SceneLoader：新增初始化播种标记，避免每次域重载都重复追加构建场景并写盘。
-- FolderColor：染色与清除拆分为“仅选中文件夹”与“递归”两种模式，右键菜单相应拆为四项。
+- 音频裁剪：拖动裁剪手柄时手柄不再突然跳到鼠标位置，按下即可精确跟手。
+- 音频裁剪：手柄更容易点中，波形上下边缘也能抓住，鼠标移上去会变为左右箭头。
+- 音频裁剪：末端手柄不再紧贴波形右边缘，拖到最末端更顺手。
+- 场景切换：修改 Build Settings 的场景列表后，工具栏下拉立即同步，无需手动刷新。
+- 场景切换：重新编译脚本后，不会再把已有的场景重复加进列表。
+- 文件夹染色：右键菜单拆分为“仅染色选中文件夹”与“递归染色”，可以只给当前文件夹上色而不牵连子文件夹。
+- 文件夹染色：清除染色同样可选只清当前文件夹，或连子文件夹一起清。
 
 ### 变更
 
-- 移除冗余的 `EToolCategory.ProjectNotes` 分类，“项目笔记”归入“通用”。
-- SceneLoader 的 Save 职责由 `AddMissingBuildScenes` 上移到调用方，避免隐式写盘。
+- “项目笔记”并入“通用”分组，面板左侧不再单列一级分类。
 
 ### 文档
 
 - 补充 11 张工具截图。
-- README 重构为逐工具的“使用 / 配置与限制”结构。
+- README 改为逐个工具说明“怎么用”与“有什么限制”。
 
 ## [1.0.0] - 2026-11-29
 
 ### 新增
 
-- 统一工具箱面板（`ToolBoxHub` → 工具箱面板），按“通用 / Project 资产管理 / 编辑器视图增强 / 场景工作流 / 运行时调试”分组。
-- ProjectNotes：项目内待办、提醒与开发笔记，支持标签筛选、置顶与自动保存。
-- FolderColor：Project 文件夹图标染色，提供面板与右键菜单两种入口。
-- CodePreview：文本资源只读代码视图，含行号与 9 类 token 语法高亮。
-- SceneLoader：编辑场景快速切换，提供主工具栏下拉入口。
-- TransformEnhancer：Transform Inspector 随机、复位、复制与粘贴。
-- PlayerPrefsEditor：本地 PlayerPrefs 查看与编辑。
-- AudioTrimmer：WAV 音频裁剪与导出。
-- AssetRenamer：按前缀、后缀、查找替换、序号与大小写规则批量重命名资源。
-- DependencyGraph：资源引用关系分析。
-- HierarchyIcons：按组件类型在 Hierarchy 中叠加图标。
-- TimeScale：运行时时间缩放调节。
+- 工具箱面板：一个窗口集中管理全部工具，按“通用 / Project 资产管理 / 编辑器视图增强 / 场景工作流 / 运行时调试”分组。
+- 项目笔记：在项目内记录待办、提醒和开发笔记，支持标签筛选、置顶与自动保存。
+- 文件夹染色：给 Project 窗口的文件夹图标上色，提供面板与右键菜单两种入口。
+- 代码预览：选中代码等文本资源后，在 Inspector 内以只读视图查看，带行号和语法高亮。
+- 场景切换：在主工具栏下拉里快速切换常用场景。
+- Transform 增强：在 Transform Inspector 上直接随机、复位、复制和粘贴数值。
+- PlayerPrefs 编辑：查看和修改本地 PlayerPrefs。
+- 音频裁剪：裁剪 WAV 音频并导出。
+- 资源重命名：按前缀、后缀、查找替换、序号与大小写规则批量重命名。
+- 依赖分析：查看资源之间的引用关系。
+- 层级图标：在 Hierarchy 里按组件类型给物体叠加图标。
+- 时间缩放：运行时快速调节 Time.timeScale。
 
 ### 说明
 
-- 零第三方依赖，支持 Unity 2021.3 及以上。
-- 代码全部位于 `Editor/`，由 asmdef 的 `includePlatforms` 限定为 Editor-only，不进入 Player 构建。
-- 配置以 ScriptableObject 形式存放于项目内，可随版本控制共享。
+- 支持 Unity 2021.3 及以上。
+- 不依赖任何第三方包。
+- 只作用于编辑器，不会被打进最终构建。
+- 配置保存在项目内，可随版本控制一起提交和共享。
 
 [Unreleased]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.2...Development
 [1.0.2]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.1...v1.0.2
