@@ -16,7 +16,7 @@ namespace ToolBoxHub
         {
             string path = $"{_dataRoot}/{relativePath_}";
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
-            if (asset == null)
+            if (!asset)
             {
                 EnsureParentFolder(path);
                 asset = factory_();

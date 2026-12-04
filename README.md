@@ -1,6 +1,6 @@
 # ToolBoxHub
 
-零第三方依赖的 Unity Editor 工具箱，提供项目笔记、文件夹染色、资源重命名、依赖分析、PlayerPrefs 编辑、音频裁剪、层级图标、代码预览、场景切换、Transform 增强与时间缩放等工具。
+零第三方依赖的 Unity Editor 工具箱，提供项目笔记、快捷键速查、文件夹染色、资源重命名、依赖分析、PlayerPrefs 编辑、音频裁剪、层级图标、代码预览、组件导航、场景切换、Transform 增强与时间缩放等工具。
 
 ## 安装
 
@@ -16,7 +16,7 @@ https://github.com/mzyqzmd/ToolBoxHub.git#main
 "com.mzyqzmd.editor": "https://github.com/mzyqzmd/ToolBoxHub.git#main"
 ```
 
-`main` 分支始终保持可安装状态，开发中的改动放在 `Development` 分支。需要钉住某个已发布版本时，把 `#main` 换成对应标签，例如 `#v1.0.1`。
+`main` 分支始终保持可安装状态，开发中的改动放在 `Development` 分支。需要钉住某个已发布版本时，把 `#main` 换成对应标签，例如 `#v1.0.2`。
 
 ### 更新到最新 main
 
@@ -30,13 +30,14 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 - 脚本位于 UPM 包的 `Editor/`，通过 `includePlatforms: ["Editor"]` 的 asmdef 限定为 Editor-only，不进入 Player 构建。
 - 统一入口：`ToolBoxHub` → `工具箱面板`。
 - 面板左侧按通用、Project 资产管理、编辑器视图增强、场景工作流、运行时调试分组；右侧显示当前工具。
-- 部分工具提供独立入口：文件夹染色支持 Project 右键菜单，场景切换支持主工具栏下拉。
+- 部分工具在面板之外另有入口：文件夹染色支持 Project 右键菜单，场景切换支持主工具栏下拉，代码预览与组件导航直接作用于 Inspector。
 
 ## 工具一览
 
 | 工具 | 解决问题 | 主要入口 |
 | --- | --- | --- |
 | ProjectNotes | 在项目内管理待办、提醒和开发笔记 | 工具箱面板 → 项目笔记 |
+| Shortcuts | 速查、搜索并收藏当前工程的快捷键绑定 | 工具箱面板 → 快捷键速查 |
 | FolderColor | 给 Project 文件夹图标染色 | 工具箱面板 / Project 右键菜单 |
 | AssetRenamer | 按规则批量重命名资产 | 工具箱面板 → 资源重命名 |
 | DependencyGraph | 查看资产的正向依赖与反向引用 | 工具箱面板 → 依赖分析 |
@@ -44,6 +45,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 | AudioTrimmer | 裁剪音频并导出 WAV | 工具箱面板 → 音频裁剪 |
 | HierarchyIcons | 在 Hierarchy 每行显示组件图标 | 工具箱面板 → 层级图标 |
 | CodePreview | 以只读代码视图查看文本资源 | 工具箱面板 / 资源 Inspector |
+| ComponentNav | 在 Inspector 顶部快速展开并跳转组件 | 工具箱面板 → 组件导航 / Inspector 顶部导航条 |
 | SceneLoader | 快速切换常用编辑场景 | 工具箱面板 / 主工具栏下拉 |
 | TransformEnhancer | 随机、复位、复制和粘贴 Transform | Transform Inspector |
 | TimeScale | Play 模式下调整游戏运行时倍速 | 工具箱面板 → 时间缩放 |
@@ -79,7 +81,41 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ---
 
-## 2. FolderColor：文件夹染色
+## 2. Shortcuts：快捷键速查
+
+列出当前工程已绑定的全部快捷键，按上下文分类折叠分组，支持按快捷键或功能名称搜索、收藏置顶。工具只读，改键仍在 Unity 官方快捷键窗口完成。
+
+**入口**：`ToolBoxHub` → `工具箱面板` → `快捷键速查`。
+
+### 使用
+
+1. 列表按官方 ID 前缀分组，标题格式为 `分类（条目数）`，如 `主菜单 · 文件（6）`、`主菜单 · 编辑（40）`；点击分组行折叠或展开，筛选后默认全部展开。
+2. 功能名左侧的复选框用于收藏；被收藏的条目会额外出现在顶部的 `收藏` 分组中，原分类内同样保留。
+3. 顶部搜索框配合右侧两个模式按钮：
+   - `按快捷键`：查询按 `+`、空格或制表符切分，每个片段都必须与按键文本中的某个键名完全一致（大小写不敏感）。例如 `ctrl shift s` 可命中 `Ctrl+Shift+S`，而 `ctr` 不会命中。
+   - `按功能名称`：对中文功能名与英文名做子串匹配，不区分大小写。
+4. 点击 `功能`、`按键`、`官方 ID` 表头可在分组内排序，再次点击切换升序/降序；分组顺序与分组内默认顺序不受影响。
+5. 改过键的条目在功能名右侧显示 `已自定义` 角标；`官方 ID` 列显示去掉 `Main Menu/` 前缀后的英文路径。
+6. 点击 `打开官方快捷键窗口` 等价于执行 `Edit/Shortcuts...`，改键、解除绑定与切换 profile 都在该窗口完成。
+7. 底部显示 `显示 X / Y 条`，用于确认筛选结果与当前总量。
+
+### 配置与限制
+
+- 数据来源为 `ShortcutManager.instance` 的 `GetAvailableShortcutIds()` 与 `GetShortcutBinding()`；未绑定按键的条目不会列出。
+- 快照仅在内存中缓存，`shortcutBindingChanged` 或 `activeProfileChanged` 触发后自动重建，无磁盘缓存。
+- 只读：不写回任何 binding，不修改当前 profile，也不提供导出。
+- 中文功能名来自内置静态表；表外条目回退显示英文名。表中条目在当前 Unity 版本不存在时，底部会给出不可用数量警告。
+- 收藏保存在 `EditorPrefs` 的 `ToolBoxHub.Shortcuts.Favorites` 键下，属于本机编辑器偏好而非工程资源，多个工程共用同一份收藏，也不随版本控制同步。
+- 列表区域高度约 460 像素（最小 200 像素），条目较多时需要滚动。
+- 常用上下文已内置中文分类（主菜单、场景视图、工具栏、动画、Timeline、地形、URP、版本控制等）；未收录的上下文按官方 ID 首段原样分组。
+
+### 演示图片
+
+![Shortcuts 快捷键速查](Documentation~/Images/Shortcuts.png)
+
+---
+
+## 3. FolderColor：文件夹染色
 
 只改变 Project 窗口中文件夹图标的颜色，不改变文字、行背景或文件图标，也不添加角标。
 
@@ -112,7 +148,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ---
 
-## 3. AssetRenamer：资源重命名
+## 4. AssetRenamer：资源重命名
 
 对 Project 中选中的资产按前缀、后缀、查找替换、序号与大小写规则批量重命名，执行前可预览结果和冲突。
 
@@ -139,7 +175,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ---
 
-## 4. DependencyGraph：依赖分析
+## 5. DependencyGraph：依赖分析
 
 查看目标资产的正向依赖与反向引用，点击结果项可在 Project 中定位。
 
@@ -166,7 +202,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ---
 
-## 5. PlayerPrefsEditor：本地参数编辑
+## 6. PlayerPrefsEditor：本地参数编辑
 
 在 Windows 编辑器中扫描当前工程对应的本地 PlayerPrefs，并支持查看、新增、修改和删除。
 
@@ -195,7 +231,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ---
 
-## 6. AudioTrimmer：音频裁剪
+## 7. AudioTrimmer：音频裁剪
 
 对可读取采样数据的 `AudioClip` 做波形选区裁剪，并导出 16-bit PCM WAV 文件。
 
@@ -224,7 +260,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ---
 
-## 7. HierarchyIcons：层级图标
+## 8. HierarchyIcons：层级图标
 
 在 Hierarchy 窗口每一行的右侧绘制组件图标，支持自定义图标与常用组件预设。
 
@@ -252,7 +288,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ---
 
-## 8. CodePreview：代码预览
+## 9. CodePreview：代码预览
 
 把 `TextAsset`、`MonoScript` 和 `Shader` 资源的原生 Inspector 替换为只读代码块，显示行号和语法高亮。
 
@@ -279,7 +315,41 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ---
 
-## 9. SceneLoader：场景切换
+## 10. ComponentNav：组件导航
+
+在 Inspector 顶部固定一条组件导航条，把当前对象的组件列成一排胶囊按钮，点击即可展开并跳转到对应组件，适合组件较多的角色、Prefab 与 UI 对象。
+
+**入口**：`ToolBoxHub` → `工具箱面板` → `组件导航`。面板只提供开关，导航条会自动出现在 Inspector 顶部，无需保持面板打开。
+
+### 使用
+
+1. 勾选 `启用组件导航条`（默认开启）后，每个 Inspector 窗口顶部插入一行 `组件导航 (N)`，`N` 为当前对象可导航的组件数。
+2. 每枚胶囊由展开箭头、组件图标与组件名组成；组件名经 `ObjectNames.NicifyVariableName` 处理，如 `MeshFilter` 显示为 `Mesh Filter`。
+3. 组件处于收起状态时点击胶囊：展开该组件并把滚动位置定位到组件顶部；组件已展开时点击只收起，不改变滚动位置。
+4. `启用搜索框`（默认开启）在标题右侧显示搜索框，按组件名子串过滤胶囊，不区分大小写；无匹配时显示 `没有匹配的组件`。
+5. `显示 Transform 条目` 控制是否把 Transform 也列进导航条，默认关闭，以节省首行位置。
+6. 行尾 `全部折叠`、`全部展开` 作用于当前 Inspector 中的全部组件。
+7. 多选时导航条按 Inspector 当前展示的组件生成，并在底部提示 `多选 N 个物体：折叠/展开对全部生效`。
+8. `Missing Script` 条目以橙色文字显示，图标回退为脚本图标，仍可点击定位。
+
+### 配置与限制
+
+- 数据文件：`Assets/Editor/ToolBoxHub/ComponentNav/SO_ComponentNavConfig.asset`，三个开关改动即时保存，并立刻刷新已注入的 Inspector。
+- 仅对 Inspector 中目标为 GameObject 的组件生效；材质、Shader 等非组件 Inspector 不显示导航条。
+- 实现通过反射访问 `UnityEditor.PropertyEditor`、`InspectorWindow`、`EditorElement`、`InspectorElement` 的内部成员（`tracker`、`m_ScrollView`、`m_EditorIndex`、`SetTrackerExpandedState`、`ExpandAllComponents`）；必需成员缺失时不显示导航条，并在 Console 输出一次警告。
+- 导航条以 `IMGUIContainer` 插入 Inspector 的 UI Toolkit 根节点；插入失败时降级为 `Editor.finishedDefaultHeaderGUI` 绘制。
+- 注入巡检每 0.5 秒执行一次，新打开的 Inspector 窗口会自动补齐，关闭窗口后清理记录。
+- 展开后的滚动定位会连续重试 4 帧，以抵消折叠状态变化引起的 Inspector 重建与滚动位置回滚。
+- 胶囊按可用宽度自动换行；面板过窄时组件名会被裁切，不显示省略号。
+- 图标优先取 `EditorGUIUtility.GetIconForObject`，失败时回退 `ObjectContent` 与 `AssetPreview`；按组件类型缓存，域重载后清空。
+
+### 演示图片
+
+![ComponentNav 组件导航](Documentation~/Images/ComponentNav.png)
+
+---
+
+## 11. SceneLoader：场景切换
 
 通过主工具栏下拉快速切换常用编辑器场景，场景列表在工具箱面板中维护。
 
@@ -311,7 +381,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ---
 
-## 10. TransformEnhancer：Transform 增强
+## 12. TransformEnhancer：Transform 增强
 
 在 Transform Inspector 下方增加旋转/缩放随机、复位、复制和粘贴按钮，仅操作本地 TRS，支持多选和一次撤销。
 
@@ -339,7 +409,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ---
 
-## 11. TimeScale：时间缩放
+## 13. TimeScale：时间缩放
 
 在 Play 模式下通过滑块、预设按钮和一键恢复调整 `Time.timeScale`，退出 Play 时自动恢复为 1。
 
@@ -367,6 +437,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ## 兼容性说明
 
-- `FolderColor`、`SceneLoader`、`TransformEnhancer`、`HierarchyIcons` 和 `AudioTrimmer` 使用了 Unity 内部类型、字段或 `AudioUtil` 反射；Unity 主版本升级后应优先复核这些工具。
+- `ComponentNav`、`FolderColor`、`SceneLoader`、`TransformEnhancer`、`HierarchyIcons` 和 `AudioTrimmer` 使用了 Unity 内部类型、字段或 `AudioUtil` 反射；Unity 主版本升级后应优先复核这些工具。
+- `Shortcuts` 依赖 `UnityEditor.ShortcutManagement` 与内置中文名表；升级 Unity 后官方 ID 可能增删，底部不可用条目计数会随之变化，按官方 ID 维护 `ShortcutCatalog` 即可。
 - `PlayerPrefsEditor` 的平台限制来自 Unity 本地 PlayerPrefs 存储位置，非编辑器工具本身的配置问题。
 - 所有配置 `.asset` 在使用方工程 `Assets/Editor/ToolBoxHub/...` 自动生成，删除配置后再次打开工具通常会重新创建默认配置；包内不随附用户数据。

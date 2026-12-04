@@ -5,15 +5,17 @@ using UnityEngine;
 namespace ToolBoxHub.SceneLoader
 {
     /// <summary>
-    /// 场景切换配置面板：在工具箱面板内直接维护场景条目。
+    /// 场景切换面板：在工具箱内直接维护场景条目。
     /// </summary>
-    public sealed class SceneLoaderPanel
+    public class SceneLoaderWindow : EditorWindow
     {
         private SerializedObject _serializedConfig;
         private SerializedProperty _entries;
 
+        private void OnGUI() => DrawContent();
+
         #region 绘制配置面板
-        public void DrawContent()
+        public void DrawContent(float availableWidth_ = -1f)
         {
             EnsureSerialized();
             EditorGUILayout.HelpBox("以下条目会显示在顶部工具栏的场景下拉中，方便快速切换常用场景。", MessageType.Info);

@@ -36,6 +36,7 @@ namespace ToolBoxHub.TransformEnhancer
         public override void OnInspectorGUI()
         {
             DrawNativeInspector();
+            if (!SO_TransformEnhancerConfig.Instance.Enabled) return;
             EditorGUILayout.Space(6f);
             EditorGUILayout.LabelField("Transform Enhancer", EditorStyles.boldLabel);
             DrawButtons();

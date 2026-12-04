@@ -2,13 +2,16 @@ using System.Collections.Generic;
 using ToolBoxHub.AssetRenamer;
 using ToolBoxHub.AudioTrimmer;
 using ToolBoxHub.CodePreview;
+using ToolBoxHub.ComponentNav;
 using ToolBoxHub.DependencyGraph;
 using ToolBoxHub.FolderColor;
 using ToolBoxHub.HierarchyIcons;
 using ToolBoxHub.PlayerPrefsEditor;
 using ToolBoxHub.ProjectNotes;
 using ToolBoxHub.SceneLoader;
+using ToolBoxHub.Shortcuts;
 using ToolBoxHub.TimeScale;
+using ToolBoxHub.TransformEnhancer;
 using UnityEditor;
 using UnityEngine;
 
@@ -23,12 +26,16 @@ namespace ToolBoxHub
         private const string _sceneLoaderToolName = "场景切换";
 
         private List<ToolBoxHubTool> _tools;
-        private SceneLoaderPanel _sceneLoaderPanel;
+        private FolderColorWindow _folderColor;
+        private SceneLoaderWindow _sceneLoader;
+        private TransformEnhancerWindow _transformEnhancer;
         private ProjectNotesWindow _projectNotes;
+        private ShortcutsWindow _shortcuts;
         private HierarchyIconsWindow _hierarchyIcons;
         private AssetRenamerWindow _assetRenamer;
         private DependencyGraphWindow _dependencyGraph;
         private CodePreviewWindow _codePreview;
+        private ComponentNavWindow _componentNav;
         private PlayerPrefsEditorWindow _playerPrefsEditor;
         private AudioTrimmerWindow _audioTrimmer;
         private TimeScaleWindow _timeScale;
@@ -40,13 +47,18 @@ namespace ToolBoxHub
         private void OnEnable()
         {
             minSize = new Vector2(640f, 480f);
-            _sceneLoaderPanel = new SceneLoaderPanel();
+            _folderColor = CreateInstance<FolderColorWindow>();
+            _sceneLoader = CreateInstance<SceneLoaderWindow>();
+            _transformEnhancer = CreateInstance<TransformEnhancerWindow>();
             _projectNotes = CreateInstance<ProjectNotesWindow>();
             _projectNotes.Initialize();
+            _shortcuts = CreateInstance<ShortcutsWindow>();
+            _shortcuts.Initialize();
             _hierarchyIcons = CreateInstance<HierarchyIconsWindow>();
             _assetRenamer = CreateInstance<AssetRenamerWindow>();
             _dependencyGraph = CreateInstance<DependencyGraphWindow>();
             _codePreview = CreateInstance<CodePreviewWindow>();
+            _componentNav = CreateInstance<ComponentNavWindow>();
             _playerPrefsEditor = CreateInstance<PlayerPrefsEditorWindow>();
             _audioTrimmer = CreateInstance<AudioTrimmerWindow>();
             _timeScale = CreateInstance<TimeScaleWindow>();
@@ -180,24 +192,15 @@ namespace ToolBoxHub
             EditorGUILayout.EndScrollView();
         }
 
-        private void DrawFolderColor()
-        {
-            if (GUILayout.Button("打开染色面板")) FolderColorWizard.Open();
-        }
-
-        private void DrawSceneLoader() => _sceneLoaderPanel.DrawContent();
-
-        private void DrawTransformEnhancer()
-        {
-            EditorGUILayout.HelpBox("选中 GameObject 后，在 Inspector 的 Transform 面板下方使用随机旋转、随机缩放、复位、复制与粘贴按钮。", MessageType.Info);
-        }
-
         private List<ToolBoxHubTool> BuildTools() => new()
         {
             new ToolBoxHubTool("项目笔记", EToolCategory.General,
                 "在当前项目内记录待办、提醒与开发笔记，支持标签筛选、置顶和自动保存。", () => _projectNotes.DrawContent(GetContentWidth())),
+            new ToolBoxHubTool("快捷键速查", EToolCategory.General,
+                "列出当前工程已绑定按键的全部快捷键，支持分类折叠、按快捷键或按功能名称搜索与收藏置顶；只读，改键请打开官方快捷键窗口。",
+                () => _shortcuts.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("文件夹染色", EToolCategory.ProjectAssets,
-                "右键文件夹 → Assets/FolderColor/递归染色（含子文件夹）或仅染色选中文件夹，再点色块；也可选中文件夹后点下方按钮递归染色。", DrawFolderColor),
+                "右键文件夹 → Assets/FolderColor/递归染色（含子文件夹）或仅染色选中文件夹，再点色块；也可选中文件夹后点下方按钮递归染色。", () => _folderColor.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("资源重命名", EToolCategory.ProjectAssets,
                 "对 Project 中选中的资产按前缀、后缀、查找替换、序号与大小写规则批量重命名。", () => _assetRenamer.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("依赖分析", EToolCategory.ProjectAssets,
@@ -210,10 +213,12 @@ namespace ToolBoxHub
                 "在 Hierarchy 每行右侧绘制组件图标，支持自定义图标与 22 条常用预设。", () => _hierarchyIcons.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("代码预览", EToolCategory.EditorViews,
                 "把 TextAsset、MonoScript、Shader 的 Inspector 替换为带行号与语法高亮的只读代码区。", () => _codePreview.DrawContent(GetContentWidth())),
+            new ToolBoxHubTool("组件导航", EToolCategory.EditorViews,
+                "在 Inspector 顶部固定一条组件导航条：列出全部组件，点击跳转并展开，小箭头折叠/展开，条尾可全部折叠/展开。", () => _componentNav.DrawContent(GetContentWidth())),
             new ToolBoxHubTool(_sceneLoaderToolName, EToolCategory.SceneWorkflow,
-                "在此维护场景列表，并通过主工具栏下拉快速切换常用场景。", DrawSceneLoader),
+                "在此维护场景列表，并通过主工具栏下拉快速切换常用场景。", () => _sceneLoader.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("Transform 增强", EToolCategory.SceneWorkflow,
-                "在 Transform 面板下方增加旋转与缩放随机、复位、复制与粘贴按钮，支持多选和一次撤销。", DrawTransformEnhancer),
+                "在 Transform 面板下方增加旋转与缩放随机、复位、复制与粘贴按钮，支持多选和一次撤销。", () => _transformEnhancer.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("时间缩放", EToolCategory.RuntimeDebug,
                 "Play 模式下调整游戏运行时倍速：滑块、预设按钮与一键恢复；退出 Play 自动恢复 1。", () => _timeScale.DrawContent(GetContentWidth()))
         };
@@ -257,13 +262,17 @@ namespace ToolBoxHub
 
         private void DestroyTools()
         {
-            _sceneLoaderPanel?.ApplyPendingChanges();
-            _sceneLoaderPanel = null;
+            _sceneLoader?.ApplyPendingChanges();
+            if (_folderColor) DestroyImmediate(_folderColor);
+            if (_sceneLoader) DestroyImmediate(_sceneLoader);
+            if (_transformEnhancer) DestroyImmediate(_transformEnhancer);
             if (_projectNotes) DestroyImmediate(_projectNotes);
+            if (_shortcuts) DestroyImmediate(_shortcuts);
             if (_hierarchyIcons) DestroyImmediate(_hierarchyIcons);
             if (_assetRenamer) DestroyImmediate(_assetRenamer);
             if (_dependencyGraph) DestroyImmediate(_dependencyGraph);
             if (_codePreview) DestroyImmediate(_codePreview);
+            if (_componentNav) DestroyImmediate(_componentNav);
             if (_playerPrefsEditor) DestroyImmediate(_playerPrefsEditor);
             if (_audioTrimmer) DestroyImmediate(_audioTrimmer);
             if (_timeScale) DestroyImmediate(_timeScale);
