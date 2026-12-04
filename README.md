@@ -24,6 +24,10 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 部分旧版本 Unity 对 git 包不提供 `Update` 按钮，此时可在 Package Manager 中移除本包后重新用上面的 URL 添加，或删除 `packages-lock.json` 中 `com.mzyqzmd.editor` 的条目后让 Unity 重新解析。
 
+## 版本历史
+
+完整的版本变更记录见 [CHANGELOG.md](CHANGELOG.md)。每个发布标签均带注解说明，可用 `git tag -n99` 查看，或在仓库的 Tags 页面查看。
+
 ## 环境与入口
 
 - 在 Unity `2022.3.62f3c1` 下开发验证；建议使用 Unity 2021.3 LTS 及以上版本。
