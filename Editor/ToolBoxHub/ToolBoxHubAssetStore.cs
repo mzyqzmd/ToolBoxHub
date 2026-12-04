@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -6,25 +7,40 @@ using UnityEngine;
 namespace ToolBoxHub
 {
     /// <summary>
-    /// ToolBoxHub 配置资产统一入口：集中处理路径、目录创建、加载与默认值补全。
+    /// ToolBoxHub 配置资产统一入口：集中处理路径、加载、默认值补全与延迟落盘。
     /// </summary>
     internal static class ToolBoxHubAssetStore
     {
         private const string _dataRoot = "Assets/Editor/ToolBoxHub";
+        private static readonly Dictionary<string, ScriptableObject> _pendingAssets = new();
 
         public static T LoadOrCreate<T>(string relativePath_, Func<T> factory_, Action<T> initializer_ = null) where T : ScriptableObject
         {
             string path = $"{_dataRoot}/{relativePath_}";
-            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
-            if (!asset)
+            if (AssetDatabase.LoadAssetAtPath<T>(path) is T existing)
             {
-                EnsureParentFolder(path);
-                asset = factory_();
-                AssetDatabase.CreateAsset(asset, path);
+                initializer_?.Invoke(existing);
+                AssetDatabase.SaveAssets();
+                return existing;
             }
+            if (_pendingAssets.TryGetValue(path, out ScriptableObject pending) && pending is T cached)
+                return cached;
+
+            T asset = factory_();
             initializer_?.Invoke(asset);
-            AssetDatabase.SaveAssets();
+            _pendingAssets[path] = asset;
+            EditorApplication.delayCall += () => PersistAsset(path, asset);
             return asset;
+        }
+
+        private static void PersistAsset(string path_, ScriptableObject asset_)
+        {
+            if (!asset_) return;
+            _pendingAssets.Remove(path_);
+            if (AssetDatabase.LoadMainAssetAtPath(path_) != null) return;
+            EnsureParentFolder(path_);
+            AssetDatabase.CreateAsset(asset_, path_);
+            AssetDatabase.SaveAssets();
         }
 
         private static void EnsureParentFolder(string path_)

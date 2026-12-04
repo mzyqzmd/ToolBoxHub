@@ -20,7 +20,7 @@ namespace ToolBoxHub.Shortcuts
         private static bool _warned;
         private static int _unavailableCount;
 
-        /// <summary>中文名表中在当前 Unity 版本下不存在的条目数量。</summary>
+        /// <summary>中文名表中在当前 Unity 会话下未匹配到官方 ID 的条目数量。</summary>
         public static int UnavailableCount => _unavailableCount;
 
         #region 快照

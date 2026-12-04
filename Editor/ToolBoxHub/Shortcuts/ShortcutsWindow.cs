@@ -92,7 +92,7 @@ namespace ToolBoxHub.Shortcuts
         {
             EditorGUILayout.LabelField($"显示 {_filtered.Count} / {_entries.Count} 条", EditorStyles.miniLabel);
             if (ShortcutsCommands.UnavailableCount > 0)
-                EditorGUILayout.HelpBox($"有 {ShortcutsCommands.UnavailableCount} 条在当前 Unity 版本不可用（中文名表待维护）。", MessageType.Warning);
+                EditorGUILayout.HelpBox($"有 {ShortcutsCommands.UnavailableCount} 条中文名映射未匹配到当前会话的官方快捷键 ID。", MessageType.Warning);
         }
         #endregion
 

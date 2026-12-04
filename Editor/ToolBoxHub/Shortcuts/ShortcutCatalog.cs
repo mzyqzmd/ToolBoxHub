@@ -250,7 +250,7 @@ namespace ToolBoxHub.Shortcuts
 
         private static readonly Dictionary<string, string> _displayNames = BuildDisplayNames();
 
-        /// <summary>表中登记的全部官方 ID，用于统计当前 Unity 版本下不可用的条目。</summary>
+        /// <summary>表中登记的全部官方 ID，用于统计当前会话下未匹配的条目。</summary>
         public static IEnumerable<string> AllIds => _displayNames.Keys;
 
         #region 中文功能名查询
