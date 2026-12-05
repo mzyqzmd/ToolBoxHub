@@ -1,5 +1,5 @@
-using System.IO;
-using System.Text;
+using System.Collections.Generic;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -16,6 +16,7 @@ namespace ToolBoxHub.CodePreview
         private const float _separatorWidth = 10f;
         private const float _lineHeightExtra = 4f;
         private const float _contentPadding = 8f;
+        private const float _charWidthRatio = 0.62f;
         private const long _configPollIntervalMs = 500L;
 
         private VisualElement _root;
@@ -57,59 +58,84 @@ namespace ToolBoxHub.CodePreview
             string source = GetSourceText();
             string[] colorHtmls = config.GetColorHtmls();
             string richText = CodeHighlighter.Highlight(source, config.MaxHighlightLines, colorHtmls, config.EnableSyntaxHighlighting);
-            BuildGutter(source, out string lineNumbers, out string separators);
-            int lineCount = CountLines(source);
+            var lines = new List<string>(richText.Split('\n'));
             float lineHeight = Mathf.Max(12f, config.FontSize + _lineHeightExtra);
-            float contentHeight = lineCount * lineHeight + _contentPadding;
+            float gutterWidth = config.ShowLineNumbers ? _lineNumberWidth + _separatorWidth : 0f;
+            float rowWidth = gutterWidth + GetMaxLineWidth(source, config.FontSize) + _contentPadding;
 
             _root.Clear();
-            var scrollView = new ScrollView(ScrollViewMode.VerticalAndHorizontal);
-            scrollView.style.height = new StyleLength(Mathf.Min(contentHeight, config.PreviewHeight));
+            var listView = new ListView();
+            SetListProperty(listView, "fixedItemHeight", lineHeight);
+            SetListProperty(listView, "itemHeight", lineHeight);
+            SetListProperty(listView, "horizontalScrollingEnabled", true);
+            SetListProperty(listView, "horizontalScrollerVisibility", ScrollerVisibility.Auto);
+            listView.itemsSource = lines;
+            listView.makeItem = () => CreateRow(lineHeight, rowWidth, gutterWidth, config.FontSize, config.ShowLineNumbers, config.EnableSyntaxHighlighting);
+            listView.bindItem = (element, index) => BindRow(element, index, lines[index], config.ShowLineNumbers);
+            listView.selectionType = SelectionType.None;
+            listView.showFoldoutHeader = false;
+            listView.showBoundCollectionSize = false;
+            listView.reorderable = false;
+            listView.style.height = new StyleLength(Mathf.Min(lines.Count * lineHeight + _contentPadding, config.PreviewHeight));
+            _root.Add(listView);
+            _cachedSignature = GetSignature(source, colorHtmls);
+        }
+
+        private static VisualElement CreateRow(float lineHeight_, float rowWidth_, float gutterWidth_, int fontSize_, bool showLineNumbers_, bool enableRichText_)
+        {
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
-            if (config.ShowLineNumbers)
+            row.style.height = new StyleLength(lineHeight_);
+            row.style.width = new StyleLength(rowWidth_);
+            if (showLineNumbers_)
             {
-                row.Add(CreateGutterText(lineNumbers, config.FontSize, _lineNumberWidth, TextAnchor.UpperRight));
-                row.Add(CreateGutterText(separators, config.FontSize, _separatorWidth, TextAnchor.UpperCenter));
+                var number = new TextElement
+                {
+                    name = "CodePreviewLineNumber",
+                    enableRichText = false
+                };
+                number.style.fontSize = fontSize_;
+                number.style.width = new StyleLength(gutterWidth_);
+                number.style.whiteSpace = WhiteSpace.NoWrap;
+                number.style.unityTextAlign = TextAnchor.UpperRight;
+                row.Add(number);
             }
 
             var code = new TextElement
             {
-                text = richText,
-                enableRichText = config.EnableSyntaxHighlighting
+                name = "CodePreviewCode",
+                enableRichText = enableRichText_
             };
-            code.style.fontSize = config.FontSize;
+            code.style.fontSize = fontSize_;
             code.style.whiteSpace = WhiteSpace.NoWrap;
+            code.style.flexGrow = 1f;
             row.Add(code);
-            scrollView.Add(row);
-            _root.Add(scrollView);
-            int attempts = 0;
-            scrollView.schedule.Execute(() =>
-            {
-                if (attempts++ >= 3) return;
-                float measuredHeight = row.layout.height;
-                if (measuredHeight <= 0f) return;
-                float horizontalHeight = scrollView.horizontalScroller != null ? scrollView.horizontalScroller.layout.height : 0f;
-                if (horizontalHeight <= 0f) horizontalHeight = 15f;
-                bool hasHorizontal = row.layout.width > scrollView.layout.width + 1f;
-                float targetHeight = measuredHeight + (hasHorizontal ? horizontalHeight : 0f);
-                scrollView.style.height = new StyleLength(Mathf.Min(targetHeight, config.PreviewHeight));
-            }).StartingIn(50L).Every(100L);
-            _cachedSignature = GetSignature(source, colorHtmls);
+            return row;
         }
 
-        private static TextElement CreateGutterText(string content_, int fontSize_, float width_, TextAnchor alignment_)
+        private static void BindRow(VisualElement element_, int index_, string line_, bool showLineNumbers_)
         {
-            var element = new TextElement
-            {
-                text = content_,
-                enableRichText = false
-            };
-            element.style.fontSize = fontSize_;
-            element.style.width = new StyleLength(width_);
-            element.style.whiteSpace = WhiteSpace.NoWrap;
-            element.style.unityTextAlign = alignment_;
-            return element;
+            TextElement code = element_.Q<TextElement>("CodePreviewCode");
+            code.text = line_;
+            if (!showLineNumbers_) return;
+            TextElement number = element_.Q<TextElement>("CodePreviewLineNumber");
+            number.text = $"{index_ + 1} |";
+        }
+
+        private static void SetListProperty(object listView_, string propertyName_, object value_)
+        {
+            PropertyInfo property = listView_.GetType().GetProperty(propertyName_);
+            if (property == null || !property.CanWrite || !property.PropertyType.IsInstanceOfType(value_)) return;
+            property.SetValue(listView_, value_);
+        }
+
+        private static float GetMaxLineWidth(string source_, int fontSize_)
+        {
+            string[] lines = source_.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+            int maxChars = 1;
+            foreach (string line in lines)
+                if (line.Length > maxChars) maxChars = line.Length;
+            return Mathf.Max(fontSize_ * 24f, maxChars * fontSize_ * _charWidthRatio);
         }
 
         private string GetSignature()
@@ -124,50 +150,6 @@ namespace ToolBoxHub.CodePreview
             return $"{source_?.Length}|{source_?.GetHashCode()}|{config.ShowLineNumbers}|{config.EnableSyntaxHighlighting}|{config.FontSize}|{config.PreviewHeight}|{config.MaxHighlightLines}|{string.Join("|", colorHtmls_)}";
         }
 
-        private string GetSourceText()
-        {
-            if (target is TextAsset asset) return asset.text ?? string.Empty;
-            if (target is Shader)
-            {
-                string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", AssetDatabase.GetAssetPath(target)));
-                return File.Exists(path) ? File.ReadAllText(path) : string.Empty;
-            }
-            return string.Empty;
-        }
-
-        private static void BuildGutter(string source_, out string lineNumbers_, out string separators_)
-        {
-            int lineCount = CountLines(source_);
-            var numbers = new StringBuilder(lineCount * 4);
-            var bars = new StringBuilder(lineCount * 2);
-            for (int i = 1; i <= lineCount; i++)
-            {
-                if (i > 1)
-                {
-                    numbers.Append('\n');
-                    bars.Append('\n');
-                }
-                numbers.Append(i);
-                bars.Append('|');
-            }
-            lineNumbers_ = numbers.ToString();
-            separators_ = bars.ToString();
-        }
-
-        private static int CountLines(string source_)
-        {
-            if (string.IsNullOrEmpty(source_)) return 1;
-            int count = 1;
-            for (int i = 0; i < source_.Length; i++)
-            {
-                if (source_[i] == '\r')
-                {
-                    count++;
-                    if (i + 1 < source_.Length && source_[i + 1] == '\n') i++;
-                }
-                else if (source_[i] == '\n') count++;
-            }
-            return count;
-        }
+        private string GetSourceText() => CodePreviewSourceReader.Read(target);
     }
 }

@@ -16,7 +16,7 @@ https://github.com/mzyqzmd/ToolBoxHub.git#main
 "com.mzyqzmd.editor": "https://github.com/mzyqzmd/ToolBoxHub.git#main"
 ```
 
-`main` 分支始终保持可安装状态，开发中的改动放在 `Development` 分支。需要钉住某个已发布版本时，把 `#main` 换成对应标签，例如 `#v1.0.2`。
+`main` 分支始终保持可安装状态，开发中的改动放在 `Development` 分支。需要钉住某个已发布版本时，把 `#main` 换成对应标签，例如 `#v1.0.3`。
 
 ### 更新到最新 main
 
@@ -294,14 +294,14 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ## 9. CodePreview：代码预览
 
-把 `TextAsset`、`MonoScript` 和 `Shader` 资源的原生 Inspector 替换为只读代码块，显示行号和语法高亮。
+把 `TextAsset`、`MonoScript`、`Shader` 和 `Shader Include` 资源的原生 Inspector 替换为只读代码块，显示行号和语法高亮。
 
 **入口**：`ToolBoxHub` → `工具箱面板` → `代码预览`。选中目标资源后，Inspector 直接生效。
 
 ### 使用
 
-- 选中 `.cs`、`.shader`、`.txt`、`.json` 等文本资源后，Inspector 显示带行号的代码区。
-- 代码区支持滚动和横向滚动，不自动换行，也不能在 Inspector 中编辑源码。
+- 选中 `.cs`、`.shader`、`.hlsl`、`.txt`、`.json` 等文本资源后，Inspector 显示带行号的代码区。
+- 代码区支持纵向滚动和横向滚动，不自动换行，也不能在 Inspector 中编辑源码。
 - 设置区分为 `Display Options` 和 `Colors`，修改后立即保存，并在 Inspector 下次重绘时生效。
 - 点击 `恢复默认值配置` 可恢复显示选项和 9 类 token 颜色。
 
@@ -310,8 +310,9 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 - 数据文件：`Assets/Editor/ToolBoxHub/CodePreview/SO_CodePreviewConfig.asset`。
 - 默认显示行号和语法高亮，字号 `12`，预览高度 `650`，最大高亮行数 `5000`。
 - 颜色分类：`Keyword`、`Type`、`Method`、`Field`、`String`、`Char`、`Comment`、`Number`、`Preprocessor`。
-- 不按扩展名过滤，任何 `TextAsset` 都会显示代码预览。
+- 不按扩展名过滤，优先读取资源磁盘源文件，失败时回退 `TextAsset.text`。
 - 高亮使用启发式规则，可能存在少量误判；超过最大高亮行数的内容仍会完整显示，但不再着色。
+- 代码区使用虚拟化列表逐行渲染，大文件不会因 UI Toolkit 顶点上限变成空白。
 
 ### 演示图片
 

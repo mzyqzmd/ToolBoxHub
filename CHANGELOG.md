@@ -8,6 +8,14 @@
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-05
+
+### 修复
+
+- 代码预览：选中 Shader Graph、Shader Include 等资源时不再只显示空白行号。
+- 代码预览：大型文件可完整显示，不再因一次性绘制过多文本导致预览区空白。
+- 代码预览：超宽代码行恢复横向滚动条，可以向右查看被裁切内容。
+
 ## [1.0.2] - 2026-12-04
 
 ### 新增
@@ -69,7 +77,8 @@
 - 只作用于编辑器，不会被打进最终构建。
 - 配置保存在项目内，可随版本控制一起提交和共享。
 
-[Unreleased]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.2...Development
+[Unreleased]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.3...Development
+[1.0.3]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/mzyqzmd/ToolBoxHub/releases/tag/v1.0.0
