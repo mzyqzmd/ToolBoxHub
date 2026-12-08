@@ -16,7 +16,7 @@ https://github.com/mzyqzmd/ToolBoxHub.git#main
 "com.mzyqzmd.editor": "https://github.com/mzyqzmd/ToolBoxHub.git#main"
 ```
 
-`main` 分支始终保持可安装状态，开发中的改动放在 `Development` 分支。需要钉住某个已发布版本时，把 `#main` 换成对应标签，例如 `#v1.0.3`。
+`main` 分支始终保持可安装状态，开发中的改动放在 `Development` 分支。需要钉住某个已发布版本时，把 `#main` 换成对应标签，例如 `#v1.0.4`。
 
 ### 更新到最新 main
 
@@ -49,7 +49,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 | AudioTrimmer | 裁剪音频并导出 WAV | 工具箱面板 → 音频裁剪 |
 | HierarchyIcons | 在 Hierarchy 每行显示组件图标 | 工具箱面板 → 层级图标 |
 | CodePreview | 以只读代码视图查看文本资源 | 工具箱面板 / 资源 Inspector |
-| ComponentNav | 在 Inspector 顶部快速展开并跳转组件 | 工具箱面板 → 组件导航 / Inspector 顶部导航条 |
+| ComponentNav | 在 Inspector 顶部快速展开、跳转组件并清理 Missing Script | 工具箱面板 → 组件导航 / Inspector 顶部导航条 |
 | SceneLoader | 快速切换常用编辑场景 | 工具箱面板 / 主工具栏下拉 |
 | TransformEnhancer | 随机、复位、复制和粘贴 Transform | Transform Inspector |
 | TimeScale | Play 模式下调整游戏运行时倍速 | 工具箱面板 → 时间缩放 |
@@ -333,9 +333,10 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 3. 组件处于收起状态时点击胶囊：展开该组件并把滚动位置定位到组件顶部；组件已展开时点击只收起，不改变滚动位置。
 4. `启用搜索框`（默认开启）在标题右侧显示搜索框，按组件名子串过滤胶囊，不区分大小写；无匹配时显示 `没有匹配的组件`。
 5. `显示 Transform 条目` 控制是否把 Transform 也列进导航条，默认关闭，以节省首行位置。
-6. 行尾 `全部折叠`、`全部展开` 作用于当前 Inspector 中的全部组件。
-7. 多选时导航条按 Inspector 当前展示的组件生成，并在底部提示 `多选 N 个物体：折叠/展开对全部生效`。
-8. `Missing Script` 条目以橙色文字显示，图标回退为脚本图标，仍可点击定位。
+6. 行尾 `移除 Missing` 一键清除当前选中物体上的全部 Missing Script：多选逐个处理、不含子物体，可一次撤销，移除数量输出到 Console。
+7. 行尾 `全部折叠`、`全部展开` 作用于当前 Inspector 中的全部组件。
+8. 多选时导航条按 Inspector 当前展示的组件生成，并在底部提示 `多选 N 个物体：折叠/展开对全部生效`。
+9. `Missing Script` 条目以橙色文字显示，图标回退为脚本图标，仍可点击定位。
 
 ### 配置与限制
 
