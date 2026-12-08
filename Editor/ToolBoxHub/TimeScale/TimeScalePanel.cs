@@ -6,14 +6,12 @@ namespace ToolBoxHub.TimeScale
     /// <summary>
     /// 时间缩放面板：Play 模式下通过滑块、预设与恢复按钮调整运行时倍速。
     /// </summary>
-    public class TimeScaleWindow : EditorWindow
+    public class TimeScalePanel
     {
         private const float _presetButtonWidth = 46f;
         private const float _presetSpacing = 4f;
 
         private static readonly float[] _presets = { 0f, 0.25f, 0.5f, 1f, 2f, 4f, 8f, 10f };
-
-        private void OnGUI() => DrawContent();
 
         #region 面板绘制
         public void DrawContent(float availableWidth_ = -1f)

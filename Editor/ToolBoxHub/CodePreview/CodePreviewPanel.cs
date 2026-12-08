@@ -6,7 +6,7 @@ namespace ToolBoxHub.CodePreview
     /// <summary>
     /// 代码预览设置窗口：调整展示选项与语法配色（可停靠）。
     /// </summary>
-    public class CodePreviewWindow : EditorWindow
+    public class CodePreviewPanel
     {
         private const float _minPreviewHeight = 80f;
         private const float _maxPreviewHeight = 1200f;
@@ -28,15 +28,17 @@ public class DemoConfig
 
         private SO_CodePreviewConfig _config;
         private GUIStyle _sampleStyle;
+        private System.Action _repaintHost;
 
-        private void OnEnable() => Initialize();
+        #region 面板生命周期
+        public void Initialize(System.Action repaintHost_ = null)
+        {
+            _repaintHost = repaintHost_;
+            _config = SO_CodePreviewConfig.Instance;
+        }
+        #endregion
 
-        private void OnGUI() => DrawContent();
-
-        public static void Open() => GetWindow<CodePreviewWindow>("代码预览设置");
-
-        public void Initialize() => _config = SO_CodePreviewConfig.Instance;
-
+        #region 面板绘制
         public void DrawContent(float availableWidth_ = -1f)
         {
             EditorGUI.BeginChangeCheck();
@@ -48,10 +50,11 @@ public class DemoConfig
             if (GUILayout.Button("恢复默认值配置"))
             {
                 _config.ResetToDefaults();
-                Repaint();
+                _repaintHost?.Invoke();
             }
             DrawSample();
         }
+        #endregion
 
         private void DrawDisplayOptions()
         {

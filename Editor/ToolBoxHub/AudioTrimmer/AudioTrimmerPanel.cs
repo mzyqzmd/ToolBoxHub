@@ -6,7 +6,7 @@ namespace ToolBoxHub.AudioTrimmer
     /// <summary>
     /// 音频裁剪窗口：拖入 AudioClip、设定选区、试听并导出 WAV（可嵌入工具箱面板）。
     /// </summary>
-    public sealed class AudioTrimmerWindow : EditorWindow
+    public sealed class AudioTrimmerPanel
     {
         private const float _waveformHeight = 120f;
         private const float _waveformLeftPadding = 8f;
@@ -30,20 +30,14 @@ namespace ToolBoxHub.AudioTrimmer
         private float _dragOffsetX;
         private System.Action _repaintHost;
 
-        #region 生命周期
-        private void OnEnable() => Initialize();
-
-        private void OnDisable() => StopPreview();
-
-        private void OnDestroy() => StopPreview();
-
-        private void OnGUI() => DrawContent();
-
+        #region 面板生命周期
         public void Initialize(System.Action repaintHost_ = null)
         {
             _repaintHost = repaintHost_;
             _previewController ??= new AudioTrimmerPreviewController(RequestRepaint);
         }
+
+        public void Dispose() => StopPreview();
         #endregion
 
         #region 绘制
@@ -242,11 +236,7 @@ namespace ToolBoxHub.AudioTrimmer
             RequestRepaint();
         }
 
-        private void RequestRepaint()
-        {
-            Repaint();
-            _repaintHost?.Invoke();
-        }
+        private void RequestRepaint() => _repaintHost?.Invoke();
 
         private void Export()
         {

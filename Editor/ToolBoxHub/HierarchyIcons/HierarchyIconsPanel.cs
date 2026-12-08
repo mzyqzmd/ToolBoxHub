@@ -1,4 +1,4 @@
-﻿using UnityEditor;
+using UnityEditor;
 using UnityEngine;
 
 namespace ToolBoxHub.HierarchyIcons
@@ -6,13 +6,9 @@ namespace ToolBoxHub.HierarchyIcons
     /// <summary>
     /// 层级图标规则编辑窗口：全局开关、规则增删与预设应用，改动即时生效。
     /// </summary>
-    public class HierarchyIconsWindow : EditorWindow
+    public class HierarchyIconsPanel
     {
         private Vector2 _scroll;
-
-        private void OnGUI() => DrawContent();
-
-        public static void Open() => GetWindow<HierarchyIconsWindow>("层级图标");
 
         public void DrawContent(float availableWidth_ = -1f)
         {

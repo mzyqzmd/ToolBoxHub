@@ -7,16 +7,10 @@ namespace ToolBoxHub.AssetRenamer
     /// <summary>
     /// 资源批量重命名窗口：配置规则、预览冲突并执行重命名（可停靠）。
     /// </summary>
-    public class AssetRenamerWindow : EditorWindow
+    public class AssetRenamerPanel
     {
         private List<RenamePreview> _preview = new List<RenamePreview>();
         private Vector2 _scroll;
-
-        private void OnEnable() => Initialize();
-
-        private void OnGUI() => DrawContent();
-
-        public static void Open() => GetWindow<AssetRenamerWindow>("批量重命名");
 
         public void Initialize() => RefreshPreview();
 

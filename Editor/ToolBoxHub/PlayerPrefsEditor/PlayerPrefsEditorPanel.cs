@@ -9,12 +9,10 @@ namespace ToolBoxHub.PlayerPrefsEditor
     /// <summary>
     /// PlayerPrefs Editor 窗口：扫描、新增、编辑与删除本地 PlayerPrefs 参数。
     /// </summary>
-    public sealed class PlayerPrefsEditorWindow : EditorWindow
+    public sealed class PlayerPrefsEditorPanel
     {
-        private const float _minWindowWidth = 640f;
-
-        [SerializeField] private TreeViewState _treeViewState;
-        [SerializeField] private MultiColumnHeaderState _headerState;
+        private TreeViewState _treeViewState;
+        private MultiColumnHeaderState _headerState;
 
         private List<PlayerPrefsEntry> _entries = new();
         private PlayerPrefsTreeView _tree;
@@ -26,24 +24,14 @@ namespace ToolBoxHub.PlayerPrefsEditor
         private bool _statusIsError;
         private bool _needsRefresh;
 
-        #region 窗口生命周期
-        private void OnEnable()
-        {
-            minSize = new Vector2(_minWindowWidth, 320f);
-            Initialize();
-        }
-
-        private void OnDisable() => UnsubscribeTree();
-
-        private void OnDestroy() => UnsubscribeTree();
-
-        private void OnGUI() => DrawContent();
-
+        #region 面板生命周期
         public void Initialize()
         {
             UnsubscribeTree();
             _needsRefresh = true;
         }
+
+        public void Dispose() => UnsubscribeTree();
         #endregion
 
         #region 绘制

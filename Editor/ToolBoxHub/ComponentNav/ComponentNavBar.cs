@@ -16,6 +16,7 @@ namespace ToolBoxHub.ComponentNav
         private const float _capsuleSpacing = 4f;
         private const float _lineSpacing = 2f;
         private const float _actionButtonWidth = 58f;
+        private const float _removeButtonWidth = 96f;
         private const float _minSearchWidth = 50f;
         private const float _capsuleInnerPadding = 3f;
         private const float _arrowAdvance = 14f;
@@ -65,20 +66,28 @@ namespace ToolBoxHub.ComponentNav
 
         private static void DrawHeader(Rect area_, EditorWindow inspector_, ActiveEditorTracker tracker_, SO_ComponentNavConfig config_)
         {
-            var collapseRect = new Rect(area_.xMax - _actionButtonWidth * 2f - _capsuleSpacing, area_.y, _actionButtonWidth, _rowHeight);
-            var expandRect = new Rect(collapseRect.xMax + _capsuleSpacing, area_.y, _actionButtonWidth, _rowHeight);
+            var expandRect = new Rect(area_.xMax - _actionButtonWidth, area_.y, _actionButtonWidth, _rowHeight);
+            var collapseRect = new Rect(expandRect.x - _capsuleSpacing - _actionButtonWidth, area_.y, _actionButtonWidth, _rowHeight);
+            var removeRect = new Rect(collapseRect.x - _capsuleSpacing - _removeButtonWidth, area_.y, _removeButtonWidth, _rowHeight);
             var titleContent = new GUIContent($"组件导航 ({_entries.Count})");
-            var titleRect = new Rect(area_.x, area_.y, _titleStyle.CalcSize(titleContent).x + 2f, _rowHeight);
+            // 窄 Inspector 下优先保证按钮可用，标题按剩余空间裁切
+            float titleWidth = Mathf.Min(_titleStyle.CalcSize(titleContent).x + 2f, Mathf.Max(0f, removeRect.x - _capsuleSpacing - area_.x));
+            var titleRect = new Rect(area_.x, area_.y, titleWidth, _rowHeight);
 
             if (config_.EnableSearch)
             {
                 float searchX = titleRect.xMax + _capsuleSpacing;
-                float searchWidth = collapseRect.x - _capsuleSpacing - searchX;
+                float searchWidth = removeRect.x - _capsuleSpacing - searchX;
                 if (searchWidth >= _minSearchWidth)
                     _searchText = EditorGUI.TextField(new Rect(searchX, area_.y, searchWidth, _rowHeight), _searchText, EditorStyles.toolbarSearchField);
             }
 
             GUI.Label(titleRect, titleContent, _titleStyle);
+            if (GUI.Button(removeRect, "移除 Missing", _actionStyle))
+            {
+                MissingScriptRemover.RemoveFromSelection();
+                inspector_.Repaint();
+            }
             if (GUI.Button(collapseRect, "全部折叠", _actionStyle))
             {
                 ComponentNavCommands.CollapseAll(inspector_, tracker_);

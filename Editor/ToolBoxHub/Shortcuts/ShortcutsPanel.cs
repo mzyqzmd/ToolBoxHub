@@ -8,7 +8,7 @@ namespace ToolBoxHub.Shortcuts
     /// <summary>
     /// 快捷键速查面板页：分类折叠列表、按快捷键或功能名称搜索与收藏置顶；只读，不提供改键。
     /// </summary>
-    public sealed class ShortcutsWindow : EditorWindow
+    public sealed class ShortcutsPanel
     {
         private const float _treeHeight = 460f;
         private const float _treeMinHeight = 200f;
@@ -16,8 +16,8 @@ namespace ToolBoxHub.Shortcuts
 
         private static readonly string[] _modeLabels = { "按快捷键", "按功能名称" };
 
-        [SerializeField] private TreeViewState _treeViewState;
-        [SerializeField] private MultiColumnHeaderState _headerState;
+        private TreeViewState _treeViewState;
+        private MultiColumnHeaderState _headerState;
 
         private ShortcutsTreeView _tree;
         private List<ShortcutEntry> _entries = new();
@@ -30,16 +30,8 @@ namespace ToolBoxHub.Shortcuts
         private bool _subscribed;
         private float _availableWidth;
 
-        private void OnEnable() => Initialize();
-
-        private void OnDisable() => Unsubscribe();
-
-        private void OnDestroy() => Unsubscribe();
-
-        private void OnGUI() => DrawContent();
-
-        #region 面板绘制
-        /// <summary>订阅收藏变化，并强制下次绘制时重建快照。</summary>
+        #region 面板生命周期
+        /// <summary>订阅收藏变化，并强制下次绘制时重建快照，可重复调用。</summary>
         public void Initialize()
         {
             Unsubscribe();
@@ -49,6 +41,10 @@ namespace ToolBoxHub.Shortcuts
             _filterDirty = true;
         }
 
+        public void Dispose() => Unsubscribe();
+        #endregion
+
+        #region 面板绘制
         public void DrawContent(float availableWidth_ = -1f)
         {
             _availableWidth = availableWidth_;

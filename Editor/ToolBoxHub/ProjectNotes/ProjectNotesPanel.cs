@@ -7,7 +7,7 @@ namespace ToolBoxHub.ProjectNotes
     /// <summary>
     /// 项目笔记面板：左侧管理筛选与列表，右侧编辑笔记详情或管理标签。
     /// </summary>
-    public class ProjectNotesWindow : EditorWindow
+    public class ProjectNotesPanel
     {
         private const float _leftWidth = 240f;
         private const double _saveDelay = 0.2;
@@ -34,24 +34,37 @@ namespace ToolBoxHub.ProjectNotes
         private bool _dirty;
         private bool _showTagManagement;
         private bool _focusTitle;
+        private System.Action _repaintHost;
 
-        private void OnEnable() => Initialize();
+        #region 面板生命周期
+        /// <summary>
+        /// 初始化数据源与保存调度，可重复调用。
+        /// </summary>
+        public void Initialize(System.Action repaintHost_ = null)
+        {
+            _repaintHost = repaintHost_;
+            if (_data == null) _data = SO_ProjectNotesData.Instance;
+            EditorApplication.update -= TickSave;
+            EditorApplication.update += TickSave;
+        }
 
-        private void OnDisable()
+        /// <summary>
+        /// 退订保存调度并落盘未保存的修改，可重复调用。
+        /// </summary>
+        public void Dispose()
         {
             EditorApplication.update -= TickSave;
             FlushSave();
         }
-
-        private void OnGUI() => DrawContent();
+        #endregion
 
         #region 面板绘制
         /// <summary>
-        /// 绘制项目笔记内容，供独立窗口与 ToolBoxHub 统一面板复用。
+        /// 绘制项目笔记内容，供 ToolBoxHub 统一面板复用。
         /// </summary>
         public void DrawContent(float availableWidth_ = -1f)
         {
-            if (_data == null) Initialize();
+            if (_data == null) Initialize(_repaintHost);
             float width = availableWidth_ >= 0f ? availableWidth_ : EditorGUIUtility.currentViewWidth - 32f;
             float leftWidth = Mathf.Min(_leftWidth, Mathf.Max(120f, width * 0.45f));
 
@@ -61,16 +74,6 @@ namespace ToolBoxHub.ProjectNotes
             DrawLeftPanel(leftWidth);
             DrawRightPanel(Mathf.Max(120f, width - leftWidth));
             EditorGUILayout.EndHorizontal();
-        }
-
-        /// <summary>
-        /// 初始化数据源与保存调度，可重复调用。
-        /// </summary>
-        public void Initialize()
-        {
-            if (_data == null) _data = SO_ProjectNotesData.Instance;
-            EditorApplication.update -= TickSave;
-            EditorApplication.update += TickSave;
         }
         #endregion
 
@@ -137,7 +140,7 @@ namespace ToolBoxHub.ProjectNotes
                 FlushSave();
                 SelectNote(note_, index_, visibleNotes_, currentEvent.shift, currentEvent.control || currentEvent.command);
                 currentEvent.Use();
-                Repaint();
+                _repaintHost?.Invoke();
             }
 
             float x = rect.x + 4f;
@@ -412,7 +415,7 @@ namespace ToolBoxHub.ProjectNotes
                 _saveStatus = _failedStatus;
                 Debug.LogError("项目笔记保存失败。");
             }
-            Repaint();
+            _repaintHost?.Invoke();
         }
 
         private void DrawStatusBar() => EditorGUILayout.LabelField($"保存状态：{_saveStatus}");

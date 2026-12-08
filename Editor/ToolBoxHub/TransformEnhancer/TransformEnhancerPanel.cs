@@ -6,10 +6,8 @@ namespace ToolBoxHub.TransformEnhancer
     /// <summary>
     /// Transform 增强面板：在工具箱内提供启用开关。
     /// </summary>
-    public class TransformEnhancerWindow : EditorWindow
+    public class TransformEnhancerPanel
     {
-        private void OnGUI() => DrawContent();
-
         #region 面板绘制
         public void DrawContent(float availableWidth_ = -1f)
         {

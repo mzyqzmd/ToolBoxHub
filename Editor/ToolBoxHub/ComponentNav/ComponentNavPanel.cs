@@ -1,15 +1,12 @@
 using UnityEditor;
-using UnityEngine;
 
 namespace ToolBoxHub.ComponentNav
 {
     /// <summary>
     /// 组件导航条面板页：维护启用开关、Transform 条目显示与搜索框开关，改动即时生效。
     /// </summary>
-    public class ComponentNavWindow : EditorWindow
+    public class ComponentNavPanel
     {
-        private void OnGUI() => DrawContent();
-
         #region 面板绘制
         public void DrawContent(float availableWidth_ = -1f)
         {

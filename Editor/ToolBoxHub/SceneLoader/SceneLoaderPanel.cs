@@ -7,12 +7,10 @@ namespace ToolBoxHub.SceneLoader
     /// <summary>
     /// 场景切换面板：在工具箱内直接维护场景条目。
     /// </summary>
-    public class SceneLoaderWindow : EditorWindow
+    public class SceneLoaderPanel
     {
         private SerializedObject _serializedConfig;
         private SerializedProperty _entries;
-
-        private void OnGUI() => DrawContent();
 
         #region 绘制配置面板
         public void DrawContent(float availableWidth_ = -1f)

@@ -26,19 +26,19 @@ namespace ToolBoxHub
         private const string _sceneLoaderToolName = "场景切换";
 
         private List<ToolBoxHubTool> _tools;
-        private FolderColorWindow _folderColor;
-        private SceneLoaderWindow _sceneLoader;
-        private TransformEnhancerWindow _transformEnhancer;
-        private ProjectNotesWindow _projectNotes;
-        private ShortcutsWindow _shortcuts;
-        private HierarchyIconsWindow _hierarchyIcons;
-        private AssetRenamerWindow _assetRenamer;
-        private DependencyGraphWindow _dependencyGraph;
-        private CodePreviewWindow _codePreview;
-        private ComponentNavWindow _componentNav;
-        private PlayerPrefsEditorWindow _playerPrefsEditor;
-        private AudioTrimmerWindow _audioTrimmer;
-        private TimeScaleWindow _timeScale;
+        private FolderColorPanel _folderColor;
+        private SceneLoaderPanel _sceneLoader;
+        private TransformEnhancerPanel _transformEnhancer;
+        private ProjectNotesPanel _projectNotes;
+        private ShortcutsPanel _shortcuts;
+        private HierarchyIconsPanel _hierarchyIcons;
+        private AssetRenamerPanel _assetRenamer;
+        private DependencyGraphPanel _dependencyGraph;
+        private CodePreviewPanel _codePreview;
+        private ComponentNavPanel _componentNav;
+        private PlayerPrefsEditorPanel _playerPrefsEditor;
+        private AudioTrimmerPanel _audioTrimmer;
+        private TimeScalePanel _timeScale;
         private int _selectedIndex;
         private Vector2 _contentScroll;
         private float _navWidth = 180f;
@@ -47,24 +47,24 @@ namespace ToolBoxHub
         private void OnEnable()
         {
             minSize = new Vector2(640f, 480f);
-            _folderColor = CreateInstance<FolderColorWindow>();
-            _sceneLoader = CreateInstance<SceneLoaderWindow>();
-            _transformEnhancer = CreateInstance<TransformEnhancerWindow>();
-            _projectNotes = CreateInstance<ProjectNotesWindow>();
-            _projectNotes.Initialize();
-            _shortcuts = CreateInstance<ShortcutsWindow>();
+            _folderColor = new FolderColorPanel();
+            _sceneLoader = new SceneLoaderPanel();
+            _transformEnhancer = new TransformEnhancerPanel();
+            _projectNotes = new ProjectNotesPanel();
+            _projectNotes.Initialize(Repaint);
+            _shortcuts = new ShortcutsPanel();
             _shortcuts.Initialize();
-            _hierarchyIcons = CreateInstance<HierarchyIconsWindow>();
-            _assetRenamer = CreateInstance<AssetRenamerWindow>();
-            _dependencyGraph = CreateInstance<DependencyGraphWindow>();
-            _codePreview = CreateInstance<CodePreviewWindow>();
-            _componentNav = CreateInstance<ComponentNavWindow>();
-            _playerPrefsEditor = CreateInstance<PlayerPrefsEditorWindow>();
-            _audioTrimmer = CreateInstance<AudioTrimmerWindow>();
-            _timeScale = CreateInstance<TimeScaleWindow>();
+            _hierarchyIcons = new HierarchyIconsPanel();
+            _assetRenamer = new AssetRenamerPanel();
+            _dependencyGraph = new DependencyGraphPanel();
+            _codePreview = new CodePreviewPanel();
+            _componentNav = new ComponentNavPanel();
+            _playerPrefsEditor = new PlayerPrefsEditorPanel();
+            _audioTrimmer = new AudioTrimmerPanel();
+            _timeScale = new TimeScalePanel();
             _assetRenamer.Initialize();
             _dependencyGraph.Initialize();
-            _codePreview.Initialize();
+            _codePreview.Initialize(Repaint);
             _playerPrefsEditor.Initialize();
             _audioTrimmer.Initialize(Repaint);
             _tools = BuildTools();
@@ -204,7 +204,7 @@ namespace ToolBoxHub
             new ToolBoxHubTool("资源重命名", EToolCategory.ProjectAssets,
                 "对 Project 中选中的资产按前缀、后缀、查找替换、序号与大小写规则批量重命名。", () => _assetRenamer.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("依赖分析", EToolCategory.ProjectAssets,
-                "分析资产的正向依赖与反向引用，点击结果项可在 Project 中定位。", () => _dependencyGraph.DrawContent(GetContentWidth())),
+                "分析资产的正向依赖与反向引用，点击结果项可在 Project 中定位。", () => _dependencyGraph.DrawContent()),
             new ToolBoxHubTool("PlayerPrefs 编辑", EToolCategory.ProjectAssets,
                 "查看、新增、修改与删除 Windows 编辑器本地 PlayerPrefs 参数，写入统一走 PlayerPrefs API。", () => _playerPrefsEditor.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("音频裁剪", EToolCategory.ProjectAssets,
@@ -214,7 +214,7 @@ namespace ToolBoxHub
             new ToolBoxHubTool("代码预览", EToolCategory.EditorViews,
                 "把 TextAsset、MonoScript、Shader 的 Inspector 替换为带行号与语法高亮的只读代码区。", () => _codePreview.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("组件导航", EToolCategory.EditorViews,
-                "在 Inspector 顶部固定一条组件导航条：列出全部组件，点击跳转并展开，小箭头折叠/展开，条尾可全部折叠/展开。", () => _componentNav.DrawContent(GetContentWidth())),
+                "在 Inspector 顶部固定一条组件导航条：列出全部组件，点击跳转并展开，小箭头折叠/展开，条尾可一键移除选中物体上的 Missing Script 并全部折叠/展开。", () => _componentNav.DrawContent(GetContentWidth())),
             new ToolBoxHubTool(_sceneLoaderToolName, EToolCategory.SceneWorkflow,
                 "在此维护场景列表，并通过主工具栏下拉快速切换常用场景。", () => _sceneLoader.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("Transform 增强", EToolCategory.SceneWorkflow,
@@ -263,19 +263,24 @@ namespace ToolBoxHub
         private void DestroyTools()
         {
             _sceneLoader?.ApplyPendingChanges();
-            if (_folderColor) DestroyImmediate(_folderColor);
-            if (_sceneLoader) DestroyImmediate(_sceneLoader);
-            if (_transformEnhancer) DestroyImmediate(_transformEnhancer);
-            if (_projectNotes) DestroyImmediate(_projectNotes);
-            if (_shortcuts) DestroyImmediate(_shortcuts);
-            if (_hierarchyIcons) DestroyImmediate(_hierarchyIcons);
-            if (_assetRenamer) DestroyImmediate(_assetRenamer);
-            if (_dependencyGraph) DestroyImmediate(_dependencyGraph);
-            if (_codePreview) DestroyImmediate(_codePreview);
-            if (_componentNav) DestroyImmediate(_componentNav);
-            if (_playerPrefsEditor) DestroyImmediate(_playerPrefsEditor);
-            if (_audioTrimmer) DestroyImmediate(_audioTrimmer);
-            if (_timeScale) DestroyImmediate(_timeScale);
+            _projectNotes?.Dispose();
+            _shortcuts?.Dispose();
+            _playerPrefsEditor?.Dispose();
+            _audioTrimmer?.Dispose();
+            _tools = null;
+            _folderColor = null;
+            _sceneLoader = null;
+            _transformEnhancer = null;
+            _projectNotes = null;
+            _shortcuts = null;
+            _hierarchyIcons = null;
+            _assetRenamer = null;
+            _dependencyGraph = null;
+            _codePreview = null;
+            _componentNav = null;
+            _playerPrefsEditor = null;
+            _audioTrimmer = null;
+            _timeScale = null;
         }
     }
 }
