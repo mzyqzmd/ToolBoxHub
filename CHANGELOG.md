@@ -8,6 +8,12 @@
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-11
+
+### 修复
+
+- 工具箱面板：保存的布局可正常恢复。
+
 ## [1.0.4] - 2026-12-08
 
 ### 新增
@@ -89,7 +95,9 @@
 - 只作用于编辑器，不会被打进最终构建。
 - 配置保存在项目内，可随版本控制一起提交和共享。
 
-[Unreleased]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.3...Development
+[Unreleased]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.5...Development
+[1.0.5]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.4...v1.0.5
+[1.0.4]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.0...v1.0.1

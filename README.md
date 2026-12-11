@@ -16,7 +16,7 @@ https://github.com/mzyqzmd/ToolBoxHub.git#main
 "com.mzyqzmd.editor": "https://github.com/mzyqzmd/ToolBoxHub.git#main"
 ```
 
-`main` 分支始终保持可安装状态，开发中的改动放在 `Development` 分支。需要钉住某个已发布版本时，把 `#main` 换成对应标签，例如 `#v1.0.4`。
+`main` 分支始终保持可安装状态，开发中的改动放在 `Development` 分支。需要钉住某个已发布版本时，把 `#main` 换成对应标签，例如 `#v1.0.5`。
 
 ### 更新到最新 main
 
