@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -9,7 +10,8 @@ namespace ToolBoxHub.ProjectNotes
     /// </summary>
     public class ProjectNotesPanel
     {
-        private const float _leftWidth = 240f;
+        private const float _splitterWidth = 4f;
+        private const float _minPanelWidth = 120f;
         private const double _saveDelay = 0.2;
         private const string _savedStatus = "已保存";
         private const string _savingStatus = "保存中…";
@@ -35,6 +37,13 @@ namespace ToolBoxHub.ProjectNotes
         private bool _showTagManagement;
         private bool _focusTitle;
         private System.Action _repaintHost;
+        private ProjectNoteBlock _draggingBlock;
+        private int _draggingNoteIndex = -1;
+        private int _dragTargetIndex = -1;
+        private ProjectNoteBlock _resizingBlock;
+        private float _resizeStartY;
+        private float _resizeStartHeight;
+        private readonly List<Rect> _blockHandleRects = new();
 
         #region 面板生命周期
         /// <summary>
@@ -66,21 +75,61 @@ namespace ToolBoxHub.ProjectNotes
         {
             if (_data == null) Initialize(_repaintHost);
             float width = availableWidth_ >= 0f ? availableWidth_ : EditorGUIUtility.currentViewWidth - 32f;
-            float leftWidth = Mathf.Min(_leftWidth, Mathf.Max(120f, width * 0.45f));
+            float leftWidth = Mathf.Clamp(_data.LeftWidth, _minPanelWidth, Mathf.Max(_minPanelWidth, width - _minPanelWidth - _splitterWidth));
+            float rightWidth = Mathf.Max(_minPanelWidth, width - leftWidth - _splitterWidth);
 
             DrawStatusBar();
             EditorGUILayout.Space(4f);
             EditorGUILayout.BeginHorizontal(GUILayout.ExpandHeight(true));
             DrawLeftPanel(leftWidth);
-            DrawRightPanel(Mathf.Max(120f, width - leftWidth));
+            DrawSplitter(leftWidth, width);
+            DrawRightPanel(rightWidth);
             EditorGUILayout.EndHorizontal();
+        }
+
+        private void DrawSplitter(float leftWidth_, float totalWidth_)
+        {
+            Rect rect = GUILayoutUtility.GetRect(_splitterWidth, 1f,
+                GUILayout.Width(_splitterWidth), GUILayout.MaxWidth(_splitterWidth), GUILayout.ExpandHeight(true));
+            EditorGUI.DrawRect(rect, new Color(0f, 0f, 0f, 0.35f));
+            Event currentEvent = Event.current;
+            int controlId = GUIUtility.GetControlID(FocusType.Passive);
+            switch (currentEvent.GetTypeForControl(controlId))
+            {
+                case EventType.MouseDown:
+                    if (!rect.Contains(currentEvent.mousePosition)) break;
+                    GUIUtility.hotControl = controlId;
+                    currentEvent.Use();
+                    break;
+                case EventType.MouseDrag:
+                    if (GUIUtility.hotControl != controlId) break;
+                    float maxWidth = Mathf.Max(_minPanelWidth, totalWidth_ - _minPanelWidth - _splitterWidth);
+                    float next = Mathf.Clamp(leftWidth_ + currentEvent.delta.x, _minPanelWidth, maxWidth);
+                    if (!Mathf.Approximately(next, leftWidth_))
+                    {
+                        _data.SetLeftWidth(next);
+                        RequestSave();
+                    }
+                    currentEvent.Use();
+                    _repaintHost?.Invoke();
+                    break;
+                case EventType.MouseUp:
+                    if (GUIUtility.hotControl != controlId) break;
+                    GUIUtility.hotControl = 0;
+                    currentEvent.Use();
+                    break;
+            }
+            EditorGUIUtility.AddCursorRect(rect, MouseCursor.ResizeHorizontal);
         }
         #endregion
 
         private void DrawLeftPanel(float width_)
         {
-            EditorGUILayout.BeginVertical(GUILayout.Width(width_));
+            EditorGUILayout.BeginVertical(GUILayout.Width(width_), GUILayout.MaxWidth(width_), GUILayout.ExpandHeight(true));
+            EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("+ 新建笔记", EditorStyles.toolbarButton)) CreateNote();
+            if (GUILayout.Button("清理未引用图片", EditorStyles.toolbarButton)) CleanUnusedImages();
+            EditorGUILayout.EndHorizontal();
 
             bool tagManagement = _showTagManagement;
             EditorGUI.BeginChangeCheck();
@@ -155,8 +204,8 @@ namespace ToolBoxHub.ProjectNotes
 
         private void DrawRightPanel(float width_)
         {
-            EditorGUILayout.BeginVertical(GUILayout.Width(width_), GUILayout.ExpandHeight(true));
-            _rightScroll = EditorGUILayout.BeginScrollView(_rightScroll, false, false, GUILayout.ExpandHeight(true));
+            EditorGUILayout.BeginVertical(GUILayout.Width(width_), GUILayout.MaxWidth(width_), GUILayout.ExpandHeight(true));
+            _rightScroll = EditorGUILayout.BeginScrollView(_rightScroll, false, false, GUILayout.ExpandHeight(true), GUILayout.MaxWidth(width_));
             if (_showTagManagement) DrawTagManagement();
             else if (_selectedNotes.Count > 1) DrawBatchPanel();
             else if (_selectedNote != null && ContainsNote(_selectedNote)) DrawNoteDetail(_selectedNote);
@@ -203,13 +252,244 @@ namespace ToolBoxHub.ProjectNotes
                 _focusTitle = false;
             }
 
-            EditorGUI.BeginChangeCheck();
-            string body = EditorGUILayout.TextArea(note_.body, GUILayout.MinHeight(160f), GUILayout.ExpandHeight(true));
-            if (EditorGUI.EndChangeCheck())
+            _data.EnsureBlocks(note_);
+            EditorGUILayout.Space(2f);
+            DrawBlockList(note_);
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("+ 文本块", EditorStyles.toolbarButton)) AddBlock(note_, ENoteBlockType.Text);
+            if (GUILayout.Button("+ 图片", EditorStyles.toolbarButton)) AddBlock(note_, ENoteBlockType.Image);
+            GUILayout.FlexibleSpace();
+            EditorGUILayout.EndHorizontal();
+            HandleImageDrop(note_);
+        }
+
+        private void DrawBlockList(ProjectNoteEntry note_)
+        {
+            List<ProjectNoteBlock> blocks = note_.blocks;
+            _blockHandleRects.Clear();
+            for (int i = 0; i < blocks.Count; i++)
+                DrawBlock(note_, blocks[i], i, blocks.Count);
+            HandleBlockDrag(note_);
+        }
+
+        private void DrawBlock(ProjectNoteEntry note_, ProjectNoteBlock block_, int index_, int blockCount_)
+        {
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.BeginHorizontal();
+            Rect handleRect = GUILayoutUtility.GetRect(16f, 16f, GUILayout.Width(16f));
+            GUI.Label(handleRect, "≡");
+            _blockHandleRects.Add(handleRect);
+            HandleBlockDragStart(note_, block_, index_, handleRect);
+            EditorGUILayout.LabelField(block_.type == ENoteBlockType.Text ? "文本块" : "图片块", EditorStyles.miniBoldLabel, GUILayout.Width(52f));
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("上移", EditorStyles.miniButton, GUILayout.Width(40f))) MoveBlock(note_, block_, index_ - 1);
+            if (GUILayout.Button("下移", EditorStyles.miniButton, GUILayout.Width(40f))) MoveBlock(note_, block_, index_ + 1);
+            using (new EditorGUI.DisabledScope(blockCount_ <= 1))
             {
-                _data.SetNoteBody(note_, body);
-                RequestSave();
+                GUIContent deleteContent = new("删除", blockCount_ <= 1 ? "至少保留一个块" : "删除该块");
+                if (GUILayout.Button(deleteContent, EditorStyles.miniButton, GUILayout.Width(40f))) DeleteBlock(note_, block_);
             }
+            EditorGUILayout.EndHorizontal();
+
+            float height = block_.height > 0f ? block_.height : _data.GetDefaultBlockHeight(block_.type);
+            if (block_.type == ENoteBlockType.Text) DrawTextBlock(block_, height);
+            else DrawImageBlock(block_, height);
+            DrawBlockResizer(block_);
+            EditorGUILayout.EndVertical();
+        }
+
+        private void DrawTextBlock(ProjectNoteBlock block_, float height_)
+        {
+            EditorGUI.BeginChangeCheck();
+            string text = EditorGUILayout.TextArea(block_.text, GUILayout.Height(height_));
+            if (EditorGUI.EndChangeCheck()) _data.SetBlockText(block_, text);
+        }
+
+        private void DrawImageBlock(ProjectNoteBlock block_, float height_)
+        {
+            Texture2D texture = string.IsNullOrEmpty(block_.imagePath)
+                ? null
+                : AssetDatabase.LoadAssetAtPath<Texture2D>(block_.imagePath);
+            if (texture == null)
+            {
+                EditorGUILayout.HelpBox($"图片不存在：{block_.imagePath}", MessageType.Warning);
+                return;
+            }
+            Rect rect = GUILayoutUtility.GetRect(100f, height_, GUILayout.ExpandWidth(true));
+            EditorGUI.DrawRect(rect, new Color(0.12f, 0.12f, 0.12f, 1f));
+            GUI.DrawTexture(rect, texture, ScaleMode.ScaleToFit, true);
+        }
+
+        private void DrawBlockResizer(ProjectNoteBlock block_)
+        {
+            Rect rect = GUILayoutUtility.GetRect(100f, 6f, GUILayout.ExpandWidth(true));
+            EditorGUI.DrawRect(rect, new Color(0.35f, 0.35f, 0.35f, 1f));
+            EditorGUIUtility.AddCursorRect(rect, MouseCursor.ResizeVertical);
+            Event currentEvent = Event.current;
+            int controlId = GUIUtility.GetControlID(FocusType.Passive);
+            switch (currentEvent.GetTypeForControl(controlId))
+            {
+                case EventType.MouseDown:
+                    if (!rect.Contains(currentEvent.mousePosition)) break;
+                    _resizingBlock = block_;
+                    _resizeStartY = currentEvent.mousePosition.y;
+                    _resizeStartHeight = block_.height > 0f ? block_.height : _data.GetDefaultBlockHeight(block_.type);
+                    GUIUtility.hotControl = controlId;
+                    currentEvent.Use();
+                    break;
+                case EventType.MouseDrag:
+                    if (GUIUtility.hotControl != controlId || _resizingBlock != block_) break;
+                    _data.SetBlockHeight(block_, _resizeStartHeight + currentEvent.mousePosition.y - _resizeStartY);
+                    currentEvent.Use();
+                    _repaintHost?.Invoke();
+                    break;
+                case EventType.MouseUp:
+                    if (GUIUtility.hotControl != controlId) break;
+                    GUIUtility.hotControl = 0;
+                    _resizingBlock = null;
+                    currentEvent.Use();
+                    break;
+            }
+        }
+
+        private void AddBlock(ProjectNoteEntry note_, ENoteBlockType type_)
+        {
+            if (type_ == ENoteBlockType.Image)
+            {
+                string path = EditorUtility.OpenFilePanel("选择图片", "", "png,jpg,jpeg,bmp,tga,psd,webp");
+                if (string.IsNullOrEmpty(path)) return;
+                string assetPath = ProjectNoteImageImporter.Import(path);
+                if (string.IsNullOrEmpty(assetPath))
+                {
+                    Debug.LogError("项目笔记图片导入失败。");
+                    return;
+                }
+                _data.AddImageBlock(note_, note_.blocks.Count, assetPath);
+            }
+            else _data.AddTextBlock(note_, note_.blocks.Count);
+            RequestSave();
+        }
+
+        private void DeleteBlock(ProjectNoteEntry note_, ProjectNoteBlock block_)
+        {
+            bool deleteFile = false;
+            if (block_.type == ENoteBlockType.Image)
+            {
+                if (!ConfirmDeleteImageBlock(note_, block_, out deleteFile)) return;
+            }
+            else if (!EditorUtility.DisplayDialog("删除文本块", "确定删除该文本块吗？", "删除", "取消")) return;
+
+            string imagePath = block_.type == ENoteBlockType.Image ? block_.imagePath : null;
+            if (!_data.RemoveBlock(note_, block_)) return;
+            if (_resizingBlock == block_) _resizingBlock = null;
+            if (deleteFile && !_data.IsImageReferenced(imagePath, note_, block_)) ProjectNoteImageImporter.Delete(imagePath);
+            RequestSave();
+        }
+
+        private bool ConfirmDeleteImageBlock(ProjectNoteEntry note_, ProjectNoteBlock block_, out bool deleteFile_)
+        {
+            deleteFile_ = false;
+            string imagePath = block_.imagePath;
+            if (_data.IsImageReferenced(imagePath, note_, block_))
+            {
+                EditorUtility.DisplayDialog("删除图片块",
+                    "该图片仍被其他笔记引用，将只移除当前图片块，图片文件保留。", "确定");
+                return true;
+            }
+            int choice = EditorUtility.DisplayDialogComplex("删除图片块",
+                "删除图片块将同时删除对应图片文件，删除后不会备份、无法恢复。\n如选择“只删块保留文件”，可在 Assets/Editor/ToolBoxHub/ProjectNotes/Images/ 找到图片。",
+                "删除块和文件", "只删块保留文件", "取消");
+            if (choice == 2) return false;
+            deleteFile_ = choice == 0;
+            return true;
+        }
+
+        private void MoveBlock(ProjectNoteEntry note_, ProjectNoteBlock block_, int targetIndex_)
+        {
+            if (!_data.MoveBlock(note_, block_, targetIndex_)) return;
+            RequestSave();
+        }
+
+        private void HandleBlockDragStart(ProjectNoteEntry note_, ProjectNoteBlock block_, int index_, Rect handleRect_)
+        {
+            Event currentEvent = Event.current;
+            if (currentEvent.type != EventType.MouseDown || currentEvent.button != 0 || !handleRect_.Contains(currentEvent.mousePosition)) return;
+            _draggingBlock = block_;
+            _draggingNoteIndex = index_;
+            _dragTargetIndex = index_;
+            currentEvent.Use();
+        }
+
+        private void HandleBlockDrag(ProjectNoteEntry note_)
+        {
+            Event currentEvent = Event.current;
+            if (_draggingBlock == null || note_.blocks.IndexOf(_draggingBlock) < 0)
+            {
+                _draggingBlock = null;
+                return;
+            }
+            if (currentEvent.type == EventType.MouseDrag)
+            {
+                _dragTargetIndex = GetDropIndex(currentEvent.mousePosition.y);
+                currentEvent.Use();
+                _repaintHost?.Invoke();
+            }
+            else if (currentEvent.type == EventType.MouseUp)
+            {
+                int target = _dragTargetIndex >= 0 ? _dragTargetIndex : _draggingNoteIndex;
+                MoveBlock(note_, _draggingBlock, target);
+                _draggingBlock = null;
+                currentEvent.Use();
+            }
+        }
+
+        private int GetDropIndex(float mouseY_)
+        {
+            for (int i = 0; i < _blockHandleRects.Count; i++)
+                if (mouseY_ < _blockHandleRects[i].center.y) return i;
+            return _blockHandleRects.Count - 1;
+        }
+
+        private void HandleImageDrop(ProjectNoteEntry note_)
+        {
+            Event currentEvent = Event.current;
+            if (currentEvent.type != EventType.DragUpdated && currentEvent.type != EventType.DragPerform) return;
+            string path = GetDraggedImagePath();
+            if (string.IsNullOrEmpty(path)) return;
+            DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
+            if (currentEvent.type != EventType.DragPerform) { currentEvent.Use(); return; }
+            currentEvent.Use();
+            string assetPath = ProjectNoteImageImporter.Import(path, IsAssetPath(path));
+            if (string.IsNullOrEmpty(assetPath))
+            {
+                Debug.LogError("项目笔记图片导入失败。");
+                return;
+            }
+            _data.AddImageBlock(note_, note_.blocks.Count, assetPath);
+            RequestSave();
+        }
+
+        private static string GetDraggedImagePath()
+        {
+            foreach (Object reference in DragAndDrop.objectReferences)
+            {
+                if (reference is not Texture2D) continue;
+                string assetPath = AssetDatabase.GetAssetPath(reference);
+                if (!string.IsNullOrEmpty(assetPath)) return assetPath;
+            }
+            foreach (string path in DragAndDrop.paths)
+                if (IsImageExtension(path)) return path;
+            return null;
+        }
+
+        private static bool IsAssetPath(string path_) => path_?.StartsWith("Assets/", System.StringComparison.OrdinalIgnoreCase) == true;
+
+        private static bool IsImageExtension(string path_)
+        {
+            if (string.IsNullOrEmpty(path_)) return false;
+            string extension = Path.GetExtension(path_).ToLowerInvariant();
+            return extension is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".tga" or ".psd" or ".webp";
         }
 
         private void DrawBatchPanel()
@@ -316,8 +596,10 @@ namespace ToolBoxHub.ProjectNotes
         private void DeleteNote(ProjectNoteEntry note_)
         {
             string title = string.IsNullOrEmpty(note_.title) ? "未命名笔记" : note_.title;
-            if (!EditorUtility.DisplayDialog("删除笔记", $"确定删除「{title}」吗？此操作不可撤销。", "删除", "取消")) return;
+            if (!EditorUtility.DisplayDialog("删除笔记", $"确定删除「{title}」吗？笔记及其下未被其他笔记引用的图片将被删除，不备份、不可恢复。", "删除", "取消")) return;
+            List<string> imagePaths = _data.GetImagePaths(note_);
             _data.RemoveNote(note_);
+            DeleteUnreferencedImages(imagePaths);
             _selectedNotes.Remove(note_);
             if (_selectedNote == note_) _selectedNote = null;
             _lastSelectedIndex = -1;
@@ -340,11 +622,40 @@ namespace ToolBoxHub.ProjectNotes
         {
             List<ProjectNoteEntry> notes = GetSelectedNotes();
             if (notes.Count == 0) return;
-            if (!EditorUtility.DisplayDialog("批量删除笔记", $"确定删除选中的 {notes.Count} 条笔记吗？此操作不可撤销。", "删除", "取消")) return;
+            if (!EditorUtility.DisplayDialog("批量删除笔记", $"确定删除选中的 {notes.Count} 条笔记吗？笔记及其下未被其他笔记引用的图片将被删除，不备份、不可恢复。", "删除", "取消")) return;
+            var imagePaths = new List<string>();
+            foreach (var note in notes)
+                foreach (string path in _data.GetImagePaths(note))
+                    if (!imagePaths.Contains(path)) imagePaths.Add(path);
             _data.RemoveNotes(notes);
+            DeleteUnreferencedImages(imagePaths);
             _selectedNotes.Clear();
             _selectedNote = null;
             _lastSelectedIndex = -1;
+            RequestSave();
+        }
+
+        private void DeleteUnreferencedImages(IReadOnlyList<string> imagePaths_)
+        {
+            foreach (string path in imagePaths_)
+                if (!_data.IsImageReferenced(path)) ProjectNoteImageImporter.Delete(path);
+        }
+
+        private void CleanUnusedImages()
+        {
+            List<string> candidates = ProjectNoteImageImporter.ScanImages();
+            var unused = new List<string>();
+            foreach (string path in candidates)
+                if (!_data.IsImageReferenced(path)) unused.Add(path);
+            if (unused.Count == 0)
+            {
+                EditorUtility.DisplayDialog("清理未引用图片", "没有未引用的图片。", "确定");
+                return;
+            }
+            string detail = string.Join("\n", unused);
+            if (!EditorUtility.DisplayDialog("清理未引用图片",
+                $"发现 {unused.Count} 张未引用的图片，删除后不会备份、不可恢复：\n{detail}", "删除", "取消")) return;
+            foreach (string path in unused) ProjectNoteImageImporter.Delete(path);
             RequestSave();
         }
 
