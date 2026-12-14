@@ -215,8 +215,11 @@ namespace ToolBoxHub.PlayerPrefsEditor
                 current.Use();
                 Repaint();
             }
-            if (_draggingId >= 0 && _dropIndex == args_.row)
+            if (_draggingId < 0) return;
+            if (_dropIndex == args_.row)
                 EditorGUI.DrawRect(new Rect(args_.rowRect.x, args_.rowRect.y, args_.rowRect.width, 2f), new Color(0.17f, 0.55f, 0.85f));
+            if (_dropIndex >= _displayKeys.Count && args_.row == _displayKeys.Count - 1)
+                EditorGUI.DrawRect(new Rect(args_.rowRect.x, args_.rowRect.yMax - 2f, args_.rowRect.width, 2f), new Color(0.17f, 0.55f, 0.85f));
         }
 
         private void DrawDragHandle(Rect cell_, RowGUIArgs args_, Event current_)

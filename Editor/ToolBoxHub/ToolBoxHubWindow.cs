@@ -77,6 +77,11 @@ namespace ToolBoxHub
 
         private void OnGUI()
         {
+            if (_projectNotes != null && _projectNotes.ImageViewer.IsOpen)
+            {
+                _projectNotes.ImageViewer.DrawOverlay(new Rect(0f, 0f, position.width, position.height), Repaint);
+                return;
+            }
             if (_needsNavWidth)
             {
                 _navWidth = GetAutoNavWidth();

@@ -8,6 +8,19 @@
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-14
+
+### 新增
+
+- 项目笔记：图片块按原图宽高比显示，双击可进入铺满面板的放大查看。
+- 项目笔记：放大查看支持滚轮以光标为锚点缩放、左中右键拖动平移，按 Esc 或双击退出。
+
+### 修复
+
+- 项目笔记：图片块标题与拖拽手柄对齐，拖动排序时显示插入位置横线。
+- 项目笔记：添加图片按钮改为“图片(双击放大)”提示。
+- PlayerPrefs 编辑：拖动排序到列表末尾时也显示插入位置横线。
+
 ## [1.0.6] - 2026-12-13
 
 ### 新增
@@ -107,7 +120,9 @@
 - 只作用于编辑器，不会被打进最终构建。
 - 配置保存在项目内，可随版本控制一起提交和共享。
 
-[Unreleased]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.5...Development
+[Unreleased]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.7...Development
+[1.0.7]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.6...v1.0.7
+[1.0.6]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.2...v1.0.3

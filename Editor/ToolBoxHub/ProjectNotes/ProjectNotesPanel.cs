@@ -18,7 +18,11 @@ namespace ToolBoxHub.ProjectNotes
         private const string _failedStatus = "保存失败";
         private const string _titleControl = "ProjectNotesTitle";
         private const string _newTagControl = "ProjectNotesNewTag";
+        private const float _imageWidthReserve = 30f;
+        private const float _minImageHeight = 60f;
+        private const float _maxImageHeight = 600f;
 
+        private readonly ProjectNoteImageViewer _imageViewer = new();
         private readonly HashSet<string> _selectedTags = new();
         private readonly HashSet<ProjectNoteEntry> _selectedNotes = new();
         private readonly Dictionary<string, string> _renameEdits = new();
@@ -43,7 +47,11 @@ namespace ToolBoxHub.ProjectNotes
         private ProjectNoteBlock _resizingBlock;
         private float _resizeStartY;
         private float _resizeStartHeight;
+        private float _imageContentWidth;
         private readonly List<Rect> _blockHandleRects = new();
+        private readonly List<Rect> _blockRects = new();
+
+        public ProjectNoteImageViewer ImageViewer => _imageViewer;
 
         #region 面板生命周期
         /// <summary>
@@ -64,6 +72,7 @@ namespace ToolBoxHub.ProjectNotes
         {
             EditorApplication.update -= TickSave;
             FlushSave();
+            _imageViewer.Close();
         }
         #endregion
 
@@ -204,6 +213,7 @@ namespace ToolBoxHub.ProjectNotes
 
         private void DrawRightPanel(float width_)
         {
+            _imageContentWidth = Mathf.Max(100f, width_ - _imageWidthReserve);
             EditorGUILayout.BeginVertical(GUILayout.Width(width_), GUILayout.MaxWidth(width_), GUILayout.ExpandHeight(true));
             _rightScroll = EditorGUILayout.BeginScrollView(_rightScroll, false, false, GUILayout.ExpandHeight(true), GUILayout.MaxWidth(width_));
             if (_showTagManagement) DrawTagManagement();
@@ -268,20 +278,23 @@ namespace ToolBoxHub.ProjectNotes
         {
             List<ProjectNoteBlock> blocks = note_.blocks;
             _blockHandleRects.Clear();
+            _blockRects.Clear();
             for (int i = 0; i < blocks.Count; i++)
                 DrawBlock(note_, blocks[i], i, blocks.Count);
             HandleBlockDrag(note_);
+            DrawBlockDropIndicator();
         }
 
         private void DrawBlock(ProjectNoteEntry note_, ProjectNoteBlock block_, int index_, int blockCount_)
         {
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.BeginHorizontal();
-            Rect handleRect = GUILayoutUtility.GetRect(16f, 16f, GUILayout.Width(16f));
-            GUI.Label(handleRect, "≡");
+            float headerHeight = EditorGUIUtility.singleLineHeight;
+            Rect handleRect = GUILayoutUtility.GetRect(16f, headerHeight, GUILayout.Width(16f), GUILayout.Height(headerHeight));
+            GUI.Label(handleRect, "≡", EditorStyles.centeredGreyMiniLabel);
             _blockHandleRects.Add(handleRect);
             HandleBlockDragStart(note_, block_, index_, handleRect);
-            EditorGUILayout.LabelField(block_.type == ENoteBlockType.Text ? "文本块" : "图片块", EditorStyles.miniBoldLabel, GUILayout.Width(52f));
+            EditorGUILayout.LabelField(block_.type == ENoteBlockType.Text ? "文本块" : "图片块", EditorStyles.miniBoldLabel, GUILayout.Width(52f), GUILayout.Height(headerHeight));
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("上移", EditorStyles.miniButton, GUILayout.Width(40f))) MoveBlock(note_, block_, index_ - 1);
             if (GUILayout.Button("下移", EditorStyles.miniButton, GUILayout.Width(40f))) MoveBlock(note_, block_, index_ + 1);
@@ -293,10 +306,14 @@ namespace ToolBoxHub.ProjectNotes
             EditorGUILayout.EndHorizontal();
 
             float height = block_.height > 0f ? block_.height : _data.GetDefaultBlockHeight(block_.type);
-            if (block_.type == ENoteBlockType.Text) DrawTextBlock(block_, height);
-            else DrawImageBlock(block_, height);
-            DrawBlockResizer(block_);
+            if (block_.type == ENoteBlockType.Text)
+            {
+                DrawTextBlock(block_, height);
+                DrawBlockResizer(block_);
+            }
+            else DrawImageBlock(block_);
             EditorGUILayout.EndVertical();
+            _blockRects.Add(GUILayoutUtility.GetLastRect());
         }
 
         private void DrawTextBlock(ProjectNoteBlock block_, float height_)
@@ -306,19 +323,31 @@ namespace ToolBoxHub.ProjectNotes
             if (EditorGUI.EndChangeCheck()) _data.SetBlockText(block_, text);
         }
 
-        private void DrawImageBlock(ProjectNoteBlock block_, float height_)
+        private void DrawImageBlock(ProjectNoteBlock block_)
         {
             Texture2D texture = string.IsNullOrEmpty(block_.imagePath)
                 ? null
                 : AssetDatabase.LoadAssetAtPath<Texture2D>(block_.imagePath);
-            if (texture == null)
+            if (!texture)
             {
                 EditorGUILayout.HelpBox($"图片不存在：{block_.imagePath}", MessageType.Warning);
                 return;
             }
-            Rect rect = GUILayoutUtility.GetRect(100f, height_, GUILayout.ExpandWidth(true));
+            float height = Mathf.Clamp(_imageContentWidth * texture.height / Mathf.Max(1f, texture.width), _minImageHeight, _maxImageHeight);
+            Rect rect = GUILayoutUtility.GetRect(100f, height, GUILayout.ExpandWidth(true));
             EditorGUI.DrawRect(rect, new Color(0.12f, 0.12f, 0.12f, 1f));
             GUI.DrawTexture(rect, texture, ScaleMode.ScaleToFit, true);
+            HandleImageDoubleClick(rect, texture);
+        }
+
+        private void HandleImageDoubleClick(Rect rect_, Texture2D texture_)
+        {
+            Event currentEvent = Event.current;
+            if (currentEvent.type != EventType.MouseDown || currentEvent.button != 0 || currentEvent.clickCount < 2) return;
+            if (!rect_.Contains(currentEvent.mousePosition)) return;
+            _imageViewer.Open(texture_);
+            currentEvent.Use();
+            _repaintHost?.Invoke();
         }
 
         private void DrawBlockResizer(ProjectNoteBlock block_)
@@ -451,6 +480,14 @@ namespace ToolBoxHub.ProjectNotes
             return _blockHandleRects.Count - 1;
         }
 
+        private void DrawBlockDropIndicator()
+        {
+            if (_draggingBlock == null || _dragTargetIndex < 0 || _dragTargetIndex >= _blockRects.Count) return;
+            Rect rect = _blockRects[_dragTargetIndex];
+            float y = _dragTargetIndex == _blockRects.Count - 1 ? rect.yMax : rect.y;
+            EditorGUI.DrawRect(new Rect(rect.x, y - 1f, rect.width, 2f), new Color(0.17f, 0.55f, 0.85f));
+        }
+
         private void HandleImageDrop(ProjectNoteEntry note_)
         {
             Event currentEvent = Event.current;
@@ -522,7 +559,7 @@ namespace ToolBoxHub.ProjectNotes
             {
                 EditorGUILayout.BeginHorizontal();
                 string controlName = GetTagControlName(tag);
-                string edit = _renameEdits.ContainsKey(tag) ? _renameEdits[tag] : tag;
+                string edit = _renameEdits.GetValueOrDefault(tag, tag);
                 GUI.SetNextControlName(controlName);
                 EditorGUI.BeginChangeCheck();
                 edit = EditorGUILayout.TextField(edit, GUILayout.MinWidth(80f));
@@ -566,8 +603,7 @@ namespace ToolBoxHub.ProjectNotes
             }
             else if (additive_)
             {
-                if (_selectedNotes.Contains(note_)) _selectedNotes.Remove(note_);
-                else _selectedNotes.Add(note_);
+                if (!_selectedNotes.Add(note_)) _selectedNotes.Remove(note_);
                 _lastSelectedIndex = index_;
             }
             else
