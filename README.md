@@ -44,7 +44,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 | Shortcuts | 速查、搜索并收藏当前工程的快捷键绑定 | 工具箱面板 → 快捷键速查 |
 | FolderColor | 给 Project 文件夹图标染色 | 工具箱面板 / Project 右键菜单 |
 | AssetRenamer | 按规则批量重命名资产 | 工具箱面板 → 资源重命名 |
-| DependencyGraph | 查看资产的正向依赖与反向引用 | 工具箱面板 → 依赖分析 |
+| DependencyGraph | 查看资产的正向依赖与反向引用，可下钻子物体 | 工具箱面板 → 依赖分析 |
 | PlayerPrefsEditor | 查看和编辑本地 PlayerPrefs | 工具箱面板 → PlayerPrefs 编辑 |
 | AudioTrimmer | 裁剪音频并导出 WAV | 工具箱面板 → 音频裁剪 |
 | HierarchyIcons | 在 Hierarchy 每行显示组件图标 | 工具箱面板 → 层级图标 |
@@ -184,7 +184,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 
 ## 5. DependencyGraph：依赖分析
 
-查看目标资产的正向依赖与反向引用，点击结果项可在 Project 中定位。
+查看目标资产的正向依赖与反向引用；反向引用可下钻到预制体内部或当前打开场景中真正持有资源的子物体，结果显示层级路径并可定位。
 
 **入口**：`ToolBoxHub` → `工具箱面板` → `依赖分析`。
 
@@ -193,12 +193,13 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 1. 打开面板后默认以当前选中对象为分析目标；也可在 `目标资源` 字段中重新指定资源。
 2. 点击 `分析` 或 `分析选中` 执行计算。
 3. 左栏列出 `正向依赖`，右栏列出 `反向引用`，标题后显示条目数量。
-4. 点击任一结果项，会在 Project 窗口中定位并高亮该资源。
+4. 资产结果项点击后在 Project 中定位；子物体结果项显示层级路径（如 `C0_Ground/Quad`），点击会选中并定位该对象；悬停可查看来源资产路径。
 
 ### 配置与限制
 
-- 正向依赖通过 `AssetDatabase.GetDependencies(path, true)` 获取，包含间接依赖；反向引用只统计直接引用。
-- 反向引用由遍历 `AssetDatabase.FindAssets("")` 的全量资源并逐项比对得出，资源量大时分析耗时较长。
+- 正向依赖通过 `AssetDatabase.GetDependencies(path, true)` 获取，包含间接依赖；反向引用只统计直接引用资产。
+- 反向引用先遍历 `AssetDatabase.FindAssets("")` 的全量资源并逐项比对；预制体命中后下钻内部组件，当前打开场景则无条件扫描组件引用，支持实例继承预制体材质。资源量大时分析耗时较长。
+- 场景与预制体引用分别展示；未打开场景与运行时代码引用不在范围内。
 - 仅对 AssetDatabase 中的资源有效；无有效资产路径的对象返回空结果。
 - 每次点击都重新计算，结果不做缓存。
 - 配置资产 `SO_DependencyGraphConfig.asset` 仅作占位，无用户可调参数。

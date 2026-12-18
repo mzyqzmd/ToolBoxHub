@@ -1,12 +1,11 @@
 using System.Collections.Generic;
-using System.IO;
 using UnityEditor;
 using UnityEngine;
 
 namespace ToolBoxHub.DependencyGraph
 {
     /// <summary>
-    /// 依赖分析面板：分析资源的正向依赖与反向引用，点击条目可在 Project 中定位。
+    /// 依赖分析面板：分析资源的正向依赖与反向引用，点击条目可定位资产或预制体内对象。
     /// 上方操作按钮与下方两列共用同一列宽、同一左边界，整块与面板可用宽度对齐。
     /// </summary>
     public class DependencyGraphPanel
@@ -29,7 +28,6 @@ namespace ToolBoxHub.DependencyGraph
         public void DrawContent()
         {
             _target = EditorGUILayout.ObjectField("目标资源", _target, typeof(Object), false);
-            // 目标资源一行是弹性控件，其矩形即面板真实可用行，直接作为按钮行与列表行的宽度基准
             Rect rowRect = GUILayoutUtility.GetLastRect();
             float lineHeight = EditorGUIUtility.singleLineHeight;
             float columnWidth = Mathf.Max(_minColumnWidth, (rowRect.width - _columnSpacing) * 0.5f);
@@ -48,20 +46,26 @@ namespace ToolBoxHub.DependencyGraph
         #endregion
 
         // 整块按绝对矩形绘制：分组布局会把子元素可用宽度压窄，Absolute Rect 才能与上方控件贴齐
-        private void DrawColumn(float x_, float y_, float width_, float lineHeight_, string title_, List<string> paths_)
+        private void DrawColumn(float x_, float y_, float width_, float lineHeight_, string title_, List<DependencyEntry> entries_)
         {
             GUI.Label(new Rect(x_, y_, width_, lineHeight_), title_, EditorStyles.boldLabel);
-            if (paths_ == null) return;
-            for (int i = 0; i < paths_.Count; i++)
+            if (entries_ == null) return;
+            for (int i = 0; i < entries_.Count; i++)
             {
                 var itemRect = new Rect(x_, y_ + (i + 1) * lineHeight_, width_, lineHeight_);
-                if (GUI.Button(itemRect, Path.GetFileName(paths_[i]))) Ping(paths_[i]);
+                if (GUI.Button(itemRect, new GUIContent(entries_[i].DisplayName, entries_[i].assetPath))) Ping(entries_[i]);
             }
         }
 
-        private void Ping(string path_)
+        private void Ping(DependencyEntry entry_)
         {
-            var obj = AssetDatabase.LoadMainAssetAtPath(path_);
+            if (entry_.targetObject != null)
+            {
+                Selection.activeObject = entry_.targetObject;
+                EditorGUIUtility.PingObject(entry_.targetObject);
+                return;
+            }
+            var obj = AssetDatabase.LoadMainAssetAtPath(entry_.assetPath);
             if (obj != null) EditorGUIUtility.PingObject(obj);
         }
     }
