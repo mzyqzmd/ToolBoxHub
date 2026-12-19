@@ -44,8 +44,9 @@ namespace ToolBoxHub.ComponentNav
         }
         #endregion
 
-        private static List<GameObject> CollectInspectedGameObjects(ActiveEditorTracker tracker_, HashSet<Component> validComponents_)
+        private static List<GameObject> CollectInspectedGameObjects(ActiveEditorTracker tracker_, out HashSet<Component> validComponents_)
         {
+            validComponents_ = new HashSet<Component>();
             var result = new List<GameObject>();
             var editors = tracker_?.activeEditors;
             if (editors == null) return result;
