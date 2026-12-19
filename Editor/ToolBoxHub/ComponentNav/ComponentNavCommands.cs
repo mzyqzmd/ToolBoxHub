@@ -32,6 +32,7 @@ namespace ToolBoxHub.ComponentNav
         private static readonly FieldInfo _editorIndexField = FindField(_editorElementType, "m_EditorIndex");
         private static readonly MethodInfo _setExpandedMethod = FindMethod(_propertyEditorType, "SetTrackerExpandedState", 3);
         private static readonly MethodInfo _expandAllMethod = FindMethod(_propertyEditorType, "ExpandAllComponents", 0);
+        private static readonly MethodInfo _forceRebuildMethod = FindFirstMethod(typeof(ActiveEditorTracker), "ForceRebuild", "Rebuild", "RebuildIfNecessary");
         private static readonly Func<UnityEngine.Object, Texture> _getIconForObject = CreateGetIconForObject();
         private static readonly Dictionary<Type, Texture> _iconCache = new();
         private static Texture _missingScriptIcon;
@@ -145,6 +146,18 @@ namespace ToolBoxHub.ComponentNav
                 changed |= SetExpanded(inspector_, tracker_, i, false);
             }
             return changed;
+        }
+
+        /// <summary>强制重建组件编辑器列表，使移除后的导航条立即刷新；缺失该内部方法时静默跳过。</summary>
+        public static bool ForceRebuildTracker(ActiveEditorTracker tracker_)
+        {
+            if (tracker_ == null || _forceRebuildMethod == null) return false;
+            try
+            {
+                _forceRebuildMethod.Invoke(tracker_, null);
+                return true;
+            }
+            catch (Exception exception_) { WarnOnce(nameof(ForceRebuildTracker), exception_); return false; }
         }
         #endregion
 
@@ -290,6 +303,16 @@ namespace ToolBoxHub.ComponentNav
             for (var current = type_; current != null; current = current.BaseType)
                 foreach (var method in current.GetMethods(_memberFlags))
                     if (method.Name == name_ && method.GetParameters().Length == parameterCount_) return method;
+            return null;
+        }
+
+        private static MethodInfo FindFirstMethod(Type type_, params string[] names_)
+        {
+            foreach (var name in names_)
+            {
+                var method = FindMethod(type_, name, 0);
+                if (method != null) return method;
+            }
             return null;
         }
 

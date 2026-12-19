@@ -1,41 +1,99 @@
+using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
 namespace ToolBoxHub.ComponentNav
 {
     /// <summary>
-    /// 一键清除 Missing Script：只处理当前选中的 GameObject，多选逐个进行、不含子物体，整批可一次撤销。
+    /// 一键清除 Missing Script：以 Inspector 当前显示的物体为准，按导航条判定移除缺失脚本；不含子物体，整批一次撤销。
     /// </summary>
     public static class MissingScriptRemover
     {
         private const string _undoLabel = "移除 Missing Script";
+        private const string _componentArrayPath = "m_Component";
+        private const string _componentFieldName = "component";
 
         #region 对外能力
-        /// <summary>清除当前选中物体上的全部 Missing Script，返回实际移除的数量。</summary>
-        public static int RemoveFromSelection()
+        /// <summary>清除当前 Inspector 显示物体上的全部 Missing Script，返回实际移除的数量。</summary>
+        public static int RemoveFromInspector(EditorWindow inspector_, ActiveEditorTracker tracker_)
         {
-            var targets = Selection.gameObjects;
-            if (targets.Length == 0)
+            var targets = CollectInspectedGameObjects(tracker_, out var validComponents);
+            if (targets.Count == 0)
             {
-                Debug.LogWarning("[MissingScriptRemover] 未选中任何 GameObject，未执行移除。");
+                Debug.LogWarning("[MissingScriptRemover] 当前 Inspector 未显示 GameObject，未执行移除。");
                 return 0;
             }
 
+            int group = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName(_undoLabel);
             int removedTotal = 0;
             foreach (var target in targets)
+                removedTotal += RemoveFromGameObject(target, validComponents);
+            if (removedTotal > 0) Undo.CollapseUndoOperations(group);
+
+            if (removedTotal > 0)
             {
-                if (GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(target) <= 0) continue;
-                Undo.RegisterCompleteObjectUndo(target, _undoLabel);
-                int removed = GameObjectUtility.RemoveMonoBehavioursWithMissingScript(target);
-                if (removed <= 0) continue;
-                removedTotal += removed;
-                EditorUtility.SetDirty(target);
+                ComponentNavCommands.ForceRebuildTracker(tracker_);
+                inspector_?.Repaint();
             }
 
-            if (removedTotal > 0) Debug.Log($"[MissingScriptRemover] 已从 {targets.Length} 个选中物体中移除 {removedTotal} 个 Missing Script。");
-            else Debug.Log($"[MissingScriptRemover] 选中的 {targets.Length} 个物体上没有 Missing Script。");
+            if (removedTotal > 0) Debug.Log($"[MissingScriptRemover] 已从 {targets.Count} 个物体中移除 {removedTotal} 个 Missing Script。");
+            else Debug.Log($"[MissingScriptRemover] 当前 Inspector 显示的 {targets.Count} 个物体上没有 Missing Script。");
             return removedTotal;
         }
         #endregion
+
+        private static List<GameObject> CollectInspectedGameObjects(ActiveEditorTracker tracker_, HashSet<Component> validComponents_)
+        {
+            var result = new List<GameObject>();
+            var editors = tracker_?.activeEditors;
+            if (editors == null) return result;
+            foreach (var editor in editors)
+            {
+                if (editor?.target is not Component component) continue;
+                validComponents_.Add(component);
+                var gameObject = component.gameObject;
+                if (gameObject != null && !result.Contains(gameObject)) result.Add(gameObject);
+            }
+            return result;
+        }
+
+        private static int RemoveFromGameObject(GameObject target_, HashSet<Component> validComponents_)
+        {
+            var serializedObject = new SerializedObject(target_);
+            var components = serializedObject.FindProperty(_componentArrayPath);
+            if (components == null || !components.isArray) return 0;
+
+            var missingIndices = new List<int>();
+            for (int i = 0; i < components.arraySize; i++)
+            {
+                var property = components.GetArrayElementAtIndex(i).FindPropertyRelative(_componentFieldName);
+                var component = property?.objectReferenceValue as Component;
+                if (component != null && validComponents_.Contains(component)) continue;
+                if (component != null && !IsMissingComponent(component)) continue;
+                missingIndices.Add(i);
+            }
+            if (missingIndices.Count == 0) return 0;
+
+            Undo.RegisterCompleteObjectUndo(target_, _undoLabel);
+            for (int i = missingIndices.Count - 1; i >= 0; i--)
+                components.DeleteArrayElementAtIndex(missingIndices[i]);
+            serializedObject.ApplyModifiedProperties();
+            EditorUtility.SetDirty(target_);
+            return missingIndices.Count;
+        }
+
+        private static bool IsMissingComponent(UnityEngine.Object component_)
+        {
+            if (component_ == null) return true;
+            if (component_ is not MonoBehaviour monoBehaviour) return false;
+            try
+            {
+                var script = MonoScript.FromMonoBehaviour(monoBehaviour);
+                return script == null || script.GetClass() == null;
+            }
+            catch (Exception) { return true; }
+        }
     }
 }

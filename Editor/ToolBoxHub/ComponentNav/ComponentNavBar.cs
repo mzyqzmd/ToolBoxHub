@@ -84,10 +84,7 @@ namespace ToolBoxHub.ComponentNav
 
             GUI.Label(titleRect, titleContent, _titleStyle);
             if (GUI.Button(removeRect, "移除 Missing", _actionStyle))
-            {
-                MissingScriptRemover.RemoveFromSelection();
-                inspector_.Repaint();
-            }
+                MissingScriptRemover.RemoveFromInspector(inspector_, tracker_);
             if (GUI.Button(collapseRect, "全部折叠", _actionStyle))
             {
                 ComponentNavCommands.CollapseAll(inspector_, tracker_);
