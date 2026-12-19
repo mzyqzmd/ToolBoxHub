@@ -77,12 +77,20 @@ namespace ToolBoxHub.ComponentNav
             }
             if (missingIndices.Count == 0) return 0;
 
-            Undo.RegisterCompleteObjectUndo(target_, _undoLabel);
-            for (int i = missingIndices.Count - 1; i >= 0; i--)
-                components.DeleteArrayElementAtIndex(missingIndices[i]);
-            serializedObject.ApplyModifiedProperties();
-            EditorUtility.SetDirty(target_);
-            return missingIndices.Count;
+            try
+            {
+                Undo.RegisterCompleteObjectUndo(target_, _undoLabel);
+                for (int i = missingIndices.Count - 1; i >= 0; i--)
+                    components.DeleteArrayElementAtIndex(missingIndices[i]);
+                serializedObject.ApplyModifiedProperties();
+                EditorUtility.SetDirty(target_);
+                return missingIndices.Count;
+            }
+            catch (Exception exception_)
+            {
+                Debug.LogWarning($"[MissingScriptRemover] 移除失败：{exception_.Message}");
+                return 0;
+            }
         }
 
         private static bool IsMissingComponent(UnityEngine.Object component_)

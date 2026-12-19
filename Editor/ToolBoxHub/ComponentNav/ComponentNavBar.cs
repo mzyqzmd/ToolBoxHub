@@ -84,7 +84,7 @@ namespace ToolBoxHub.ComponentNav
 
             GUI.Label(titleRect, titleContent, _titleStyle);
             if (GUI.Button(removeRect, "移除 Missing", _actionStyle))
-                MissingScriptRemover.RemoveFromInspector(inspector_, tracker_);
+                EditorApplication.delayCall += () => RemoveMissingDelayed(inspector_);
             if (GUI.Button(collapseRect, "全部折叠", _actionStyle))
             {
                 ComponentNavCommands.CollapseAll(inspector_, tracker_);
@@ -95,6 +95,13 @@ namespace ToolBoxHub.ComponentNav
                 ComponentNavCommands.ExpandAll(inspector_);
                 inspector_.Repaint();
             }
+        }
+
+        private static void RemoveMissingDelayed(EditorWindow inspector_)
+        {
+            if (inspector_ == null) return;
+            if (!ComponentNavCommands.TryGetTracker(inspector_, out var tracker)) return;
+            MissingScriptRemover.RemoveFromInspector(inspector_, tracker);
         }
 
         private static void DrawCapsules(Rect area_, EditorWindow inspector_, ActiveEditorTracker tracker_, bool multiSelect_)
