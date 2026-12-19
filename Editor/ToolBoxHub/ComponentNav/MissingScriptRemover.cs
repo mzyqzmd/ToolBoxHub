@@ -62,39 +62,39 @@ namespace ToolBoxHub.ComponentNav
 
         private static int RemoveFromGameObject(GameObject target_, HashSet<Component> validComponents_)
         {
+            int removed = 0;
+
+            // 脚本类丢失但引用仍在的残留：Prefab 上禁止改 m_Component，改用组件销毁
             var serializedObject = new SerializedObject(target_);
             var components = serializedObject.FindProperty(_componentArrayPath);
-            if (components == null || !components.isArray) return 0;
+            if (components != null && components.isArray)
+            {
+                var toDestroy = new List<Component>();
+                for (int i = 0; i < components.arraySize; i++)
+                {
+                    var property = components.GetArrayElementAtIndex(i).FindPropertyRelative(_componentFieldName);
+                    var component = property?.objectReferenceValue as Component;
+                    if (ReferenceEquals(component, null)) continue;
+                    if (validComponents_.Contains(component)) continue;
+                    if (!IsMissingComponent(component)) continue;
+                    toDestroy.Add(component);
+                }
+                foreach (var component in toDestroy)
+                {
+                    Undo.DestroyObjectImmediate(component);
+                    if (component == null) removed++;
+                }
+            }
 
-            var missingIndices = new List<int>();
-            for (int i = 0; i < components.arraySize; i++)
-            {
-                var property = components.GetArrayElementAtIndex(i).FindPropertyRelative(_componentFieldName);
-                var component = property?.objectReferenceValue as Component;
-                if (component != null && validComponents_.Contains(component)) continue;
-                if (component != null && !IsMissingComponent(component)) continue;
-                missingIndices.Add(i);
-            }
-            if (missingIndices.Count == 0) return 0;
-
-            try
-            {
-                Undo.RegisterCompleteObjectUndo(target_, _undoLabel);
-                for (int i = missingIndices.Count - 1; i >= 0; i--)
-                    components.DeleteArrayElementAtIndex(missingIndices[i]);
-                serializedObject.ApplyModifiedProperties();
-                EditorUtility.SetDirty(target_);
-                return missingIndices.Count;
-            }
-            catch (Exception exception_)
-            {
-                Debug.LogWarning($"[MissingScriptRemover] 移除失败：{exception_.Message}");
-                return 0;
-            }
+            // 引用已完全丢失的标准 Missing Script 交给官方接口，兼容 Prefab
+            removed += GameObjectUtility.RemoveMonoBehavioursWithMissingScript(target_);
+            if (removed > 0) EditorUtility.SetDirty(target_);
+            return removed;
         }
 
         private static bool IsMissingComponent(UnityEngine.Object component_)
         {
+            if (ReferenceEquals(component_, null)) return false;
             if (component_ == null) return true;
             if (component_ is not MonoBehaviour monoBehaviour) return false;
             try
