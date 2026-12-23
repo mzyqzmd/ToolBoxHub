@@ -10,6 +10,7 @@ using ToolBoxHub.PlayerPrefsEditor;
 using ToolBoxHub.ProjectNotes;
 using ToolBoxHub.SceneLoader;
 using ToolBoxHub.Shortcuts;
+using ToolBoxHub.RuntimeTimer;
 using ToolBoxHub.TimeScale;
 using ToolBoxHub.TransformEnhancer;
 using UnityEditor;
@@ -39,6 +40,7 @@ namespace ToolBoxHub
         private PlayerPrefsEditorPanel _playerPrefsEditor;
         private AudioTrimmerPanel _audioTrimmer;
         private TimeScalePanel _timeScale;
+        private RuntimeTimerPanel _runtimeTimer;
         private int _selectedIndex;
         private Vector2 _contentScroll;
         private float _navWidth = 180f;
@@ -62,6 +64,7 @@ namespace ToolBoxHub
             _playerPrefsEditor = new PlayerPrefsEditorPanel();
             _audioTrimmer = new AudioTrimmerPanel();
             _timeScale = new TimeScalePanel();
+            _runtimeTimer = new RuntimeTimerPanel();
             _assetRenamer.Initialize();
             _dependencyGraph.Initialize();
             _codePreview.Initialize(Repaint);
@@ -225,7 +228,9 @@ namespace ToolBoxHub
             new ToolBoxHubTool("Transform 增强", EToolCategory.SceneWorkflow,
                 "在 Transform 面板下方增加旋转与缩放随机、复位、复制与粘贴按钮，支持多选和一次撤销。", () => _transformEnhancer.DrawContent(GetContentWidth())),
             new ToolBoxHubTool("时间缩放", EToolCategory.RuntimeDebug,
-                "Play 模式下调整游戏运行时倍速：滑块、预设按钮与一键恢复；退出 Play 自动恢复 1。", () => _timeScale.DrawContent(GetContentWidth()))
+                "Play 模式下调整游戏运行时倍速：滑块、预设按钮与一键恢复；退出 Play 自动恢复 1。", () => _timeScale.DrawContent(GetContentWidth())),
+            new ToolBoxHubTool("运行时计时器", EToolCategory.RuntimeDebug,
+                "Play 模式下正计时与倒计时上下并存、各自独立启停：预设与自定义时长、受游戏内时间缩放影响开关、倒计时剩余不足 5% 变红预警；退出 Play 自动清零。", () => _runtimeTimer.DrawContent(GetContentWidth()))
         };
 
         private float ClampNavWidth(float width_) => Mathf.Clamp(width_, 0f, Mathf.Max(0f, position.width - _splitterWidth));
@@ -286,6 +291,7 @@ namespace ToolBoxHub
             _playerPrefsEditor = null;
             _audioTrimmer = null;
             _timeScale = null;
+            _runtimeTimer = null;
         }
     }
 }

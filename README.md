@@ -1,6 +1,6 @@
 # ToolBoxHub
 
-零第三方依赖的 Unity Editor 工具箱，提供项目笔记、快捷键速查、文件夹染色、资源重命名、依赖分析、PlayerPrefs 编辑、音频裁剪、层级图标、代码预览、组件导航、场景切换、Transform 增强与时间缩放等工具。
+零第三方依赖的 Unity Editor 工具箱，提供项目笔记、快捷键速查、文件夹染色、资源重命名、依赖分析、PlayerPrefs 编辑、音频裁剪、层级图标、代码预览、组件导航、场景切换、Transform 增强、时间缩放与运行时计时器等工具。
 
 ## 安装
 
@@ -53,6 +53,7 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 | SceneLoader | 快速切换常用编辑场景 | 工具箱面板 / 主工具栏下拉 |
 | TransformEnhancer | 随机、复位、复制和粘贴 Transform | Transform Inspector |
 | TimeScale | Play 模式下调整游戏运行时倍速 | 工具箱面板 → 时间缩放 |
+| RuntimeTimer | Play 模式下正计时与倒计时并存、变红预警 | 工具箱面板 → 运行时计时器 |
 
 ---
 
@@ -442,6 +443,34 @@ Unity 通过 `packages-lock.json` 锁定 git 依赖的具体提交，因此 `mai
 ### 演示图片
 
 ![TimeScale 时间缩放](Documentation~/Images/TimeScale.png)
+
+---
+
+## 14. RuntimeTimer：运行时计时器
+
+在 Play 模式下提供正计时与倒计时，上下并存、各自独立运行，每块各带一个大号时间显示与「开始 / 暂停 / 继续」主按钮加「重置」两按钮。
+
+**入口**：`ToolBoxHub` → `工具箱面板` → `运行时计时器`。
+
+### 使用
+
+1. 正计时与倒计时各自独立启停、互不打断、互不清零；主按钮在未开始时显示 `开始`、运行中显示 `暂停`、暂停后显示 `继续`，倒计时归零结束后显示 `重置`，旁边固定有一个 `重置`。
+2. 时间以 `MM:SS.mm` 显示（超过 1 小时为 `HH:MM:SS.mm`）；倒计时剩余时间小于总时长 5% 时文字变红，纯视觉预警，不写 Console 日志，正计时不触发。
+3. `受游戏内时间缩放影响` 开关在编辑模式也可勾选，同时作用于两块计时器：不勾选按真实时间计时；勾选后改用 `Time.deltaTime`，`timeScale=0` 时随之暂停。
+4. 其余计时与控制区仅 Play 模式可用，非 Play 时灰显并提示先进入 Play。
+5. 倒计时时长支持预设按钮 `10s / 30s / 1m / 3m / 5m` 与自定义秒数输入，修改后只把倒计时剩余时间重置为新时长、不影响正计时；到 0 停在 `00:00.00` 并自动停止，主按钮变为 `重置`，点击后恢复为设定时长并显示 `开始`，再点击开始计时。
+6. 关闭或切走面板后，计时在 Play 期间仍在后台持续，重开面板恢复显示；退出 Play 两块自动停止并清零；进入 Play 时同步配置时长。
+
+### 配置与限制
+
+- 数据文件：`Assets/Editor/ToolBoxHub/RuntimeTimer/SO_RuntimeTimerConfig.asset`，保存自定义秒数（默认 30）与 `受游戏内时间缩放影响` 开关，可随版本库共享。
+- 自定义秒数下限钳制为 `0.01`、上限 `36000`；计时运行状态不持久化。
+- 真实时间基准取 `EditorApplication.timeSinceStartup` 帧间差值；差值非正或大于 1 秒时跳过该帧，避免编辑器卡顿造成计时跳变。
+- 时间按 `double` 累加，避免长时漂移。
+
+### 演示图片
+
+![RuntimeTimer 运行时计时器](Documentation~/Images/RuntimeTimer.png)
 
 ---
 
