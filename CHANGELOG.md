@@ -8,6 +8,12 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-02
+
+### 修复
+
+- 项目笔记：文本块中的长文本在块内自动换行，不再向右溢出，也不再撑出横向滚动条。
+
 ## [1.0.10] - 2026-12-23
 
 ### 新增
@@ -146,7 +152,8 @@
 - 只作用于编辑器，不会被打进最终构建。
 - 配置保存在项目内，可随版本控制一起提交和共享。
 
-[Unreleased]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.7...Development
+[Unreleased]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.1.0...Development
+[1.1.0]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.10...v1.1.0
 [1.0.7]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/mzyqzmd/ToolBoxHub/compare/v1.0.4...v1.0.5
